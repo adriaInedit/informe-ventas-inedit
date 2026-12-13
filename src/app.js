@@ -18,7 +18,7 @@ const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pai
 // ---------- language ----------
 // Static page text is translated text node by text node (key = the Spanish text, trimmed).
 const EN = {
-  'Últimos 7 días': 'Last 7 days', 'Qué ha cambiado': 'What changed',
+  'Últimos 7 días': 'Last 7 days', 'Novedades de la semana': 'This week’s news',
   'Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región y país.':
     'Closed sales, new opportunities and opportunities that changed stage in Salesforce, with the salesperson, customer type, region and country filters.',
   'Ventas cerradas': 'Closed sales', 'operaciones ganadas': 'deals won', 'Oportunidades nuevas': 'New opportunities', 'en importe': 'in value',
@@ -597,18 +597,16 @@ document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click
 const hideTips = () => document.querySelectorAll('.tip').forEach(t => { t.hidden = true; });
 window.addEventListener('scroll', hideTips, {passive: true});
 document.addEventListener('touchstart', e => { if (!e.target.closest('.chart')) hideTips(); }, {passive: true});
-// ---------- collapsible sections (state remembered per browser) ----------
-let CLOSED = {}; try { CLOSED = JSON.parse(localStorage.getItem('informe-cerradas') || '{}'); } catch (e) {}
+// ---------- collapsible sections: every visit starts with all of them closed ----------
 function setSection(btn, open){
   btn.setAttribute('aria-expanded', String(open));
   const body = document.getElementById(btn.getAttribute('aria-controls')); if (body) body.hidden = !open;
-  const id = btn.closest('[data-sec]').dataset.sec; if (open) delete CLOSED[id]; else CLOSED[id] = 1;
-  try { localStorage.setItem('informe-cerradas', JSON.stringify(CLOSED)); } catch (e) {}
 }
 document.querySelectorAll('.sec-btn').forEach(btn => {
-  if (CLOSED[btn.closest('[data-sec]').dataset.sec]) setSection(btn, false);
+  setSection(btn, false);
   btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') !== 'true'; setSection(btn, open); if (open) render(); });   // charts need a redraw at their real width
 });
+try { localStorage.removeItem('informe-cerradas'); } catch (e) {}
 const allSections = open => { document.querySelectorAll('.sec-btn').forEach(b => setSection(b, open)); if (open) render(); };
 document.getElementById('btn-expand').addEventListener('click', () => allSections(true));
 document.getElementById('btn-collapse').addEventListener('click', () => allSections(false));
