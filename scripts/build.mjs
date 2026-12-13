@@ -24,7 +24,7 @@ const NOW = {y: +parts.year, m: +parts.month, d: +parts.day, hh: parts.hour, mm:
 const YEARS = [NOW.y - 2, NOW.y - 1, NOW.y];
 
 // ---- Salesforce
-async function sfRecords(){
+async function sfLogin(){
   const domain = (process.env.SF_DOMAIN || 'https://inedit.my.salesforce.com').replace(/\/$/, '');
   const id = process.env.SF_CLIENT_ID, secret = process.env.SF_CLIENT_SECRET;
   if (!id || !secret) throw new Error('Faltan los secrets SF_CLIENT_ID / SF_CLIENT_SECRET');
@@ -32,32 +32,46 @@ async function sfRecords(){
     body: new URLSearchParams({grant_type: 'client_credentials', client_id: id, client_secret: secret})});
   const tj = await tok.json();
   if (!tok.ok) throw new Error('Login en Salesforce fallido: ' + (tj.error_description || tj.error || tok.status));
-  const base = tj.instance_url || domain;
-  const H = {Authorization: 'Bearer ' + tj.access_token};
-  const where = `WHERE IsWon = true AND CloseDate >= ${YEARS[0]}-01-01 AND CloseDate <= ${YEARS[2]}-12-31`;
-  // account type comes from the Account record type (Client, Distributor, Manufacturer, Other)
-  const queries = [
-    `SELECT Owner.Name, Account.Name, Account.BillingCountry, Account.RecordType.Name, CloseDate, convertCurrency(Amount) FROM Opportunity ${where}`,
-    `SELECT Owner.Name, Account.Name, Account.BillingCountry, Account.RecordType.Name, CloseDate, Amount FROM Opportunity ${where}`,
-    `SELECT Owner.Name, Account.Name, Account.BillingCountry, CloseDate, convertCurrency(Amount) FROM Opportunity ${where}`,
-    `SELECT Owner.Name, Account.Name, Account.BillingCountry, CloseDate, Amount FROM Opportunity ${where}`,
-  ];
+  return {base: tj.instance_url || domain, H: {Authorization: 'Bearer ' + tj.access_token}};
+}
+// Runs the first query variant that Salesforce accepts (some orgs lack multi-currency or record types).
+async function sfQuery(sf, variants, label){
   let lastErr;
-  for (const soql of queries) {
-    let url = `${base}/services/data/${API}/query?q=${encodeURIComponent(soql)}`;
+  for (const soql of variants) {
+    let url = `${sf.base}/services/data/${API}/query?q=${encodeURIComponent(soql)}`;
     const out = []; let ok = true;
     while (url) {
-      const r = await fetch(url, {headers: H}); const j = await r.json();
+      const r = await fetch(url, {headers: sf.H}); const j = await r.json();
       if (!r.ok) { lastErr = JSON.stringify(j).slice(0, 300); ok = false; break; }
       out.push(...j.records);
-      url = j.nextRecordsUrl ? base + j.nextRecordsUrl : null;
+      url = j.nextRecordsUrl ? sf.base + j.nextRecordsUrl : null;
     }
     if (ok) {
-      if (!soql.includes('RecordType')) console.log('Aviso: no se pudo leer el tipo de cuenta (RecordType):', lastErr);
-      return out.map(r => ({owner: r.Owner?.Name || 'Sin propietario', account: r.Account?.Name || 'Sin cuenta', country: r.Account?.BillingCountry || '', type: r.Account?.RecordType?.Name || 'Sin tipo', closeDate: r.CloseDate, amount: r.Amount ?? r.expr0 ?? 0}));
+      if (!soql.includes('RecordType')) console.log(`Aviso (${label}): no se pudo leer el tipo de cuenta (RecordType):`, lastErr);
+      return out;
     }
   }
-  throw new Error('Consulta a Salesforce fallida: ' + lastErr);
+  throw new Error(`Consulta a Salesforce fallida (${label}): ` + lastErr);
+}
+const variants = (fields, where) => [
+  `SELECT ${fields}, Account.RecordType.Name, convertCurrency(Amount) FROM Opportunity ${where}`,
+  `SELECT ${fields}, Account.RecordType.Name, Amount FROM Opportunity ${where}`,
+  `SELECT ${fields}, convertCurrency(Amount) FROM Opportunity ${where}`,
+  `SELECT ${fields}, Amount FROM Opportunity ${where}`,
+];
+const common = r => ({owner: r.Owner?.Name || 'Sin propietario', account: r.Account?.Name || 'Sin cuenta', country: r.Account?.BillingCountry || '',
+  type: r.Account?.RecordType?.Name || 'Sin tipo', closeDate: r.CloseDate, amount: r.Amount ?? r.expr0 ?? 0});
+async function sfData(){
+  const sf = await sfLogin();
+  // account type comes from the Account record type (Client, Distributor, Manufacturer, Other)
+  const won = await sfQuery(sf, variants('Owner.Name, Account.Name, Account.BillingCountry, CloseDate',
+    `WHERE IsWon = true AND CloseDate >= ${YEARS[0]}-01-01 AND CloseDate <= ${YEARS[2]}-12-31`), 'ganadas');
+  const open = await sfQuery(sf, variants('Name, Owner.Name, Account.Name, Account.BillingCountry, StageName, Probability, CloseDate',
+    'WHERE IsClosed = false'), 'abiertas');
+  let stages = [];
+  try { stages = (await sfQuery(sf, ['SELECT MasterLabel, SortOrder FROM OpportunityStage WHERE IsActive = true ORDER BY SortOrder'], 'etapas')).map(s => s.MasterLabel); }
+  catch (e) { console.log('Aviso: no se pudo leer el orden de las etapas.'); }
+  return {won: won.map(common), open: open.map(r => Object.assign(common(r), {name: r.Name || '', stage: r.StageName || '—', prob: r.Probability ?? null})), stages};
 }
 
 // ---- countries
@@ -73,7 +87,10 @@ function country(raw){
 
 // ---- build
 const sampleIdx = process.argv.indexOf('--sample');
-const recs = sampleIdx > 0 ? JSON.parse(fs.readFileSync(process.argv[sampleIdx + 1], 'utf8')) : await sfRecords();
+const SF = sampleIdx > 0 ? JSON.parse(fs.readFileSync(process.argv[sampleIdx + 1], 'utf8')) : await sfData();
+// a sample file can be the old plain list of won opportunities
+const recs = Array.isArray(SF) ? SF : SF.won;
+const OPEN = Array.isArray(SF) ? [] : (SF.open || []), STAGES = Array.isArray(SF) ? [] : (SF.stages || []);
 if (!recs.length) throw new Error('Salesforce no ha devuelto oportunidades; no publico un informe vacío.');
 
 const idx = () => { const m = new Map(), list = []; return {list, get(k){ if (!m.has(k)) { m.set(k, list.length); list.push(k); } return m.get(k); }}; };
@@ -99,6 +116,13 @@ for (const r of recs) {
   }
 }
 const round = a => a.map((x, i) => (i >= 5 ? Math.round(x) : x));
+// open opportunities, one row each: [name, cli, com, pais, tipo, stageIdx, amount, prob, closeDate]
+const STG = idx(); STAGES.forEach(s => STG.get(s));
+const openRows = OPEN.map(r => {
+  const [pn, reg, cc] = country(r.country);
+  return [r.name, CLI.get(r.account), COM.get(r.owner), PAIS.get(pn + '\u0000' + reg + '\u0000' + cc), TIPO.get(r.type || 'Sin tipo'),
+    STG.get(r.stage), Math.round(Number(r.amount) || 0), r.prob == null ? null : Number(r.prob), r.closeDate];
+});
 // ---- sales targets (secret OBJETIVOS, or --objetivos file locally); only for the current year
 let OBJ = null;
 const objIdx = process.argv.indexOf('--objetivos');
@@ -113,7 +137,7 @@ if (objTxt && objTxt.trim()) {
 }
 const RAW = {
   years: YEARS, mesActual: NOW.m,
-  com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list, tipo: TIPO.list,
+  com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list, tipo: TIPO.list, etapas: STG.list, open: openRows, hoy: `${NOW.y}-${String(NOW.m).padStart(2, '0')}-${String(NOW.d).padStart(2, '0')}`,
   v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round), obj: OBJ,
 };
 
@@ -138,6 +162,7 @@ const html = fill(head)
 fs.mkdirSync(path.join(ROOT, 'dist'), {recursive: true});
 fs.writeFileSync(path.join(ROOT, 'dist/report.html'), html);
 console.log('Tipos de cuenta:', TIPO.list.join(', '));
+console.log(`Abiertas: ${openRows.length} oportunidades; etapas: ${STG.list.join(', ')}`);
 console.log(`OK: ${recs.length} oportunidades, ${RAW.v.length} filas de ventas, ${RAW.c.length} filas de clientes. Corte: ${ph.CORTE} ${NOW.y}.`);
 
 // ---- login page: staticrypt's template with the Fiery Inèdit logo and type

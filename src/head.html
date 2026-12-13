@@ -110,6 +110,15 @@ th.sortable:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 th.sortable::after{content:"\2195";display:inline-block;margin-left:4px;font-size:11px;opacity:.35}
 th.sortable[data-sort="asc"]::after{content:"\25B2";opacity:1;color:var(--accent)}
 th.sortable[data-sort="desc"]::after{content:"\25BC";opacity:1;color:var(--accent)}
+.listhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:var(--space-3)}
+.listhead h3{margin:0}
+.listhead .note{flex-basis:auto;margin-right:auto}
+.btn-sm{font-size:14px;padding:6px 14px}
+td.over{color:var(--down);font-weight:700}
+#t-opp td.oname{white-space:normal;text-align:left}
+.opp-table{min-width:1180px;table-layout:auto}
+.opp-table th:first-child{width:24%}
+#t-opp td.l{white-space:normal}
 @media (max-width:640px){.fbar{position:static}h1{font-size:32px}h2{font-size:26px}.lede{font-size:18px}.k-v{font-size:28px}.wrap{padding-top:var(--space-8)}}
 @media print{.fbar{position:static}.btn{display:none}.scroll{max-height:none;overflow:visible}}
 </style>
@@ -157,6 +166,23 @@ th.sortable[data-sort="desc"]::after{content:"\25BC";opacity:1;color:var(--accen
 <div class="card tw"><h3>Por mercado</h3><table><thead><tr><th>Mercado</th><th class="l">Comercial</th><th>Objetivo</th><th>Vendido</th><th>Cumplimiento</th><th>Falta</th><th class="l">Estado</th></tr></thead><tbody id="t-obj"></tbody></table></div>
 </div>
 </div>
+<div id="pipe-block" hidden>
+<section class="sec"><span class="eyebrow">Pipeline</span><h2>Oportunidades abiertas</h2></section>
+<p class="sub">Oportunidades que todavía no están cerradas (ni ganadas ni perdidas), con los filtros de comercial, tipo de cliente, región y país. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.</p>
+<section class="kpis">
+<div class="card"><div class="k-l">Pipeline abierto</div><div class="k-v" data-k="pipe:total:short">—</div><div class="k-d"><span data-k="pipe:n:int">—</span> oportunidades</div></div>
+<div class="card"><div class="k-l">Pipeline ponderado</div><div class="k-v" data-k="pipe:pond:short">—</div><div class="k-d">Importe × probabilidad</div></div>
+<div class="card"><div class="k-l">Cierre previsto antes de fin de año</div><div class="k-v" data-k="pipe:anio:short">—</div><div class="k-d"><span data-k="pipe:anio_pond:short">—</span> ponderado</div></div>
+<div class="card"><div class="k-l">Con fecha de cierre vencida</div><div class="k-v" data-k="pipe:venc:short">—</div><div class="k-d"><span data-k="pipe:venc_n:int">—</span> oportunidades por actualizar</div></div>
+</section>
+<div class="grid2 mt">
+<div class="card"><h3>Cierre previsto por mes</h3><div class="legend"><span><i class="sw" style="background:var(--c1)"></i>Importe</span><span><i class="sw" style="background:var(--c2)"></i>Ponderado</span></div><div class="chart" id="ch-pipe"></div></div>
+<div class="card tw"><h3>Por etapa</h3><table><thead><tr><th>Etapa</th><th>Oportunidades</th><th>Importe</th><th>Prob. media</th><th>Ponderado</th></tr></thead><tbody id="t-etapa"></tbody></table></div>
+</div>
+<div class="card tw mt"><h3>Por comercial</h3><table><thead><tr><th>Comercial</th><th>Oportunidades</th><th>Importe</th><th>Ponderado</th><th>Cierre antes de fin de año</th><th>Vencidas</th></tr></thead><tbody id="t-pcom"></tbody></table></div>
+<div class="card tw mt"><div class="listhead"><h3 id="opp-title">Lista de oportunidades</h3><span class="note" id="opp-count">—</span><button type="button" class="btn btn-sm" id="opp-more">Ver todas</button></div>
+<div class="scroll"><table class="opp-table"><thead><tr><th>Oportunidad</th><th class="l">Cliente</th><th class="l">Comercial</th><th class="l">Tipo</th><th class="l">País</th><th class="l">Etapa</th><th>Importe</th><th>Prob.</th><th>Ponderado</th><th>Cierre previsto</th></tr></thead><tbody id="t-opp"></tbody></table></div></div>
+</div>
 <section class="sec"><span class="eyebrow">Ventas</span><h2>Año a año y mes a mes</h2></section>
 <p class="sub">Importe de oportunidades ganadas (Closed Won) por fecha de cierre, con los filtros aplicados. {{Y2}} llega hasta el {{CORTE}}.</p>
 <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div>
@@ -199,6 +225,7 @@ th.sortable[data-sort="desc"]::after{content:"\25BC";opacity:1;color:var(--accen
 <li>País: país de facturación de la cuenta, con las variantes unificadas (por ejemplo España, ESPAÑA y Spain como España).</li>
 <li>Importes en euros tal como figuran en Salesforce, redondeados al euro. Las oportunidades con importe 0 € o negativo (abonos) cuentan en las ventas por comercial y país, pero no en las de clientes.</li>
 <li>Objetivos: previsión de ventas {{OBJ_ANIO}} por comercial y mercado. Cada venta cuenta para el mercado del comercial que la cierra; si ese comercial no tiene objetivo en ese país, cuenta en su línea «Otros». Las ventas de comerciales sin objetivo se indican aparte.</li>
+<li>Oportunidades abiertas: todas las oportunidades de Salesforce que no están cerradas, con su importe, probabilidad y fecha de cierre prevista. Las vencidas son las que tienen una fecha de cierre anterior a hoy.</li>
 <li>Clientes nuevos y perdidos solo miran desde {{Y0}}: un cliente que compró antes y vuelve cuenta como nuevo.</li>
 </ul></details>
 <footer>Datos de Salesforce actualizados el {{ACTUALIZADO}} · Uso interno de Fiery Inèdit · Confidencial</footer>
