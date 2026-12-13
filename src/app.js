@@ -95,6 +95,7 @@ const EN = {
   'Conseguido': 'Achieved', 'En línea': 'On track', 'Algo por debajo': 'Slightly behind', 'Por debajo': 'Behind',
   'Ventas ganadas por año': 'Won sales by year', 'Ventas ganadas por mes': 'Won sales by month',
   'Ventas por comercial': 'Sales by salesperson', 'Otros': 'Other', 'Filtros': 'Filters', 'Ordenar': 'Sort',
+  'Expandir todo': 'Expand all', 'Contraer todo': 'Collapse all',
   // pipeline
   'Pipeline': 'Pipeline', 'Oportunidades abiertas': 'Open opportunities',
   'Oportunidades que todavía no están cerradas (ni ganadas ni perdidas) y cuya fecha de cierre prevista no ha pasado, con los filtros de comercial, tipo de cliente, región y país. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.':
@@ -538,5 +539,20 @@ document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click
 const hideTips = () => document.querySelectorAll('.tip').forEach(t => { t.hidden = true; });
 window.addEventListener('scroll', hideTips, {passive: true});
 document.addEventListener('touchstart', e => { if (!e.target.closest('.chart')) hideTips(); }, {passive: true});
+// ---------- collapsible sections (state remembered per browser) ----------
+let CLOSED = {}; try { CLOSED = JSON.parse(localStorage.getItem('informe-cerradas') || '{}'); } catch (e) {}
+function setSection(btn, open){
+  btn.setAttribute('aria-expanded', String(open));
+  const body = document.getElementById(btn.getAttribute('aria-controls')); if (body) body.hidden = !open;
+  const id = btn.closest('[data-sec]').dataset.sec; if (open) delete CLOSED[id]; else CLOSED[id] = 1;
+  try { localStorage.setItem('informe-cerradas', JSON.stringify(CLOSED)); } catch (e) {}
+}
+document.querySelectorAll('.sec-btn').forEach(btn => {
+  if (CLOSED[btn.closest('[data-sec]').dataset.sec]) setSection(btn, false);
+  btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') !== 'true'; setSection(btn, open); if (open) render(); });   // charts need a redraw at their real width
+});
+const allSections = open => { document.querySelectorAll('.sec-btn').forEach(b => setSection(b, open)); if (open) render(); };
+document.getElementById('btn-expand').addEventListener('click', () => allSections(true));
+document.getElementById('btn-collapse').addEventListener('click', () => allSections(false));
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 collectText(); initSort(); applyLang(); render();
