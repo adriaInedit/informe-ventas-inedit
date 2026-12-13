@@ -76,6 +76,28 @@ details{margin-top:var(--space-12);color:var(--muted);font-size:14px;border-top:
 summary{color:var(--link);cursor:pointer;font-weight:600}
 details li{margin-bottom:6px}
 footer{margin-top:var(--space-8);color:var(--muted);font-size:13px}
+.objgrid{display:grid;grid-template-columns:1fr;gap:var(--space-4);margin-top:var(--space-4)}
+#obj-com{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));column-gap:var(--space-8)}
+#obj-com .note{grid-column:1/-1}
+.objrow{padding:var(--space-3) var(--space-3);border-radius:var(--radius-md);margin:0 calc(-1 * var(--space-3))}
+.objrow:hover,.objrow.on{background:var(--surface-muted)}
+.objrow.dim{opacity:.4}
+.objrow:focus-visible{outline:2px solid var(--focus);outline-offset:0}
+.objrow-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:6px;font-size:15px}
+.objrow-h b{color:var(--heading);font-weight:700;margin-right:auto}
+.objrow-h span{color:var(--muted);font-size:14px}
+.prog{display:flex;align-items:center;gap:10px;min-width:150px}
+.prog-track{position:relative;flex:1;height:10px;background:var(--light-gray);border-radius:999px}
+.prog-fill{position:absolute;left:0;top:0;bottom:0;background:var(--dark-blue);border-radius:999px}
+.prog-fill.low{background:var(--light-blue)}
+.prog-mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--accent);margin-left:-1px}
+.prog-lab{font-weight:700;color:var(--heading);font-size:14px;min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+td.pc{min-width:160px}
+#t-obj td.l{white-space:normal;min-width:120px}
+.st{font-weight:700;font-size:13px;white-space:nowrap}
+.st-ok{color:var(--up)!important}.st-warn{color:#8a5a00!important}.st-bad{color:var(--down)!important}
+.legend .mk{display:inline-block;width:2px;height:12px;background:var(--accent);margin-right:6px;vertical-align:-1px}
+.aviso{margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--surface-muted);font-size:14px;color:var(--ink)}
 @media (max-width:640px){.fbar{position:static}h1{font-size:32px}h2{font-size:26px}.lede{font-size:18px}.k-v{font-size:28px}.wrap{padding-top:var(--space-8)}}
 @media print{.fbar{position:static}.btn{display:none}.scroll{max-height:none;overflow:visible}}
 </style>
@@ -106,6 +128,22 @@ footer{margin-top:var(--space-8);color:var(--muted);font-size:13px}
 <div class="card"><div class="k-l">Países con venta {{Y2}}</div><div class="k-v" data-k="resumen:paises:2:int">—</div><div class="k-d"><span data-k="resumen:var_paises:2:diffint">—</span> vs mismo periodo {{Y1}}</div></div>
 </section>
 
+
+<div id="obj-block" hidden>
+<section class="sec"><span class="eyebrow">Objetivos {{OBJ_ANIO}}</span><h2>Estado de los objetivos</h2></section>
+<p class="sub">Ventas ganadas de {{OBJ_ANIO}} frente a la previsión por comercial y mercado. La marca roja indica dónde habría que estar hoy si las ventas se repartieran por igual a lo largo del año ({{RITMO}} del año transcurrido). Haz clic en un comercial para ver solo sus mercados.</p>
+<p class="aviso" id="obj-aviso" hidden>Los objetivos están definidos por comercial y mercado, así que este bloque no aplica el filtro de región o país.</p>
+<section class="kpis">
+<div class="card"><div class="k-l">Objetivo {{OBJ_ANIO}}</div><div class="k-v" data-k="obj:objetivo:short">—</div><div class="k-d" id="obj-who">Todos los comerciales con objetivo</div></div>
+<div class="card"><div class="k-l">Vendido en {{OBJ_ANIO}}</div><div class="k-v" data-k="obj:real:short">—</div><div class="k-d"><b data-k="obj:pct:share">—</b> del objetivo</div></div>
+<div class="card"><div class="k-l">Falta para el objetivo</div><div class="k-v" data-k="obj:falta:short">—</div><div class="k-d">Hasta el 31 de diciembre</div></div>
+<div class="card"><div class="k-l">Frente al ritmo esperado ({{RITMO}})</div><div class="k-v" data-k="obj:ritmo_dif:pp">—</div><div class="k-d">Diferencia en puntos de cumplimiento</div></div>
+</section>
+<div class="objgrid">
+<div class="card"><h3>Por comercial</h3><div class="legend"><span><i class="sw" style="background:var(--dark-blue)"></i>Vendido</span><span><i class="mk"></i>Ritmo esperado hoy</span></div><div id="obj-com"></div></div>
+<div class="card tw"><h3>Por mercado</h3><table><thead><tr><th>Mercado</th><th class="l">Comercial</th><th>Objetivo</th><th>Vendido</th><th>Cumplimiento</th><th>Falta</th><th class="l">Estado</th></tr></thead><tbody id="t-obj"></tbody></table></div>
+</div>
+</div>
 <section class="sec"><span class="eyebrow">Ventas</span><h2>Año a año y mes a mes</h2></section>
 <p class="sub">Importe de oportunidades ganadas (Closed Won) por fecha de cierre, con los filtros aplicados. {{Y2}} llega hasta el {{CORTE}}.</p>
 <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div>
@@ -139,6 +177,7 @@ footer{margin-top:var(--space-8);color:var(--muted);font-size:13px}
 <li>Comercial: propietario actual de la oportunidad.</li>
 <li>País: país de facturación de la cuenta, con las variantes unificadas (por ejemplo España, ESPAÑA y Spain como España).</li>
 <li>Importes en euros tal como figuran en Salesforce, redondeados al euro. Las oportunidades con importe 0 € o negativo (abonos) cuentan en las ventas por comercial y país, pero no en las de clientes.</li>
+<li>Objetivos: previsión de ventas {{OBJ_ANIO}} por comercial y mercado. Cada venta cuenta para el mercado del comercial que la cierra; si ese comercial no tiene objetivo en ese país, cuenta en su línea «Otros». Las ventas de comerciales sin objetivo se indican aparte.</li>
 <li>Clientes nuevos y perdidos solo miran desde {{Y0}}: un cliente que compró antes y vuelve cuenta como nuevo.</li>
 </ul></details>
 <footer>Datos de Salesforce actualizados el {{ACTUALIZADO}} · Uso interno de Fiery Inèdit · Confidencial</footer>

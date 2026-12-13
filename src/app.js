@@ -4,7 +4,7 @@
 //  c:[[cli, com, pais, yearIdx, amount, amountYtd]...]}
 const YS = RAW.years, NY = [0, 1, 2];
 const COLS = ['var(--c0)', 'var(--c1)', 'var(--c2)'];
-const V = RAW.v.map(r => ({comercial: RAW.com[r[0]], pais: RAW.pais[r[1]][0], region: RAW.pais[r[1]][1], y: r[2], mes: r[3], importe: r[4], operaciones: r[5], ytd: r[6], ops_ytd: r[7]}));
+const V = RAW.v.map(r => ({comercial: RAW.com[r[0]], pais: RAW.pais[r[1]][0], region: RAW.pais[r[1]][1], code: RAW.pais[r[1]][2], y: r[2], mes: r[3], importe: r[4], operaciones: r[5], ytd: r[6], ops_ytd: r[7]}));
 const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pais: RAW.pais[r[2]][0], region: RAW.pais[r[2]][1], y: r[3], importe: r[4], ytd: r[5]}));
 
 const L = d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency: ['', ' €']});
@@ -15,7 +15,8 @@ const F = {
   pct: v => (v > 0 ? '+' : '') + n1(v * 100) + ' %',
   share: v => n1(v * 100) + ' %',
   int: v => n0(v),
-  diffint: v => (v > 0 ? '+' : '') + n0(v)
+  diffint: v => (v > 0 ? '+' : '') + n0(v),
+  pp: v => (v > 0 ? '+' : '') + n1(v * 100) + ' p.p.'
 };
 const sum = (a, f) => a.reduce((s, r) => s + f(r), 0);
 const S = {comercial: '', region: '', pais: ''};
@@ -69,6 +70,72 @@ function dinamica(){
       if (v[y] > 0) { if (prev) { nR++; vR += v[y]; } else { nN++; vN += v[y]; } }
       if (v[y - 1] > 0 && !(v[y] > 0)) { nL++; vL += v[y - 1]; } });
     return {anio: YS[y], nuevos: nN, importe_nuevos: vN, peso_nuevos: (vN + vR) ? vN / (vN + vR) : null, recurrentes: nR, importe_recurrentes: vR, perdidos: nL, importe_perdidos: vL}; });
+}
+
+
+// ---------- objetivos ----------
+// Each target row is (mercado, countries, comercial, target). A sale of the current year counts for the
+// comercial's row whose countries include it; anything else of that comercial counts as their "Otros".
+function objetivos(){
+  const O = RAW.obj; if (!O) return null;
+  const rows = O.rows.map(r => Object.assign({}, r, {real: 0}));
+  const byCom = {};
+  rows.forEach(r => { (byCom[r.com] = byCom[r.com] || []).push(r); });
+  const sinObj = {};
+  V.forEach(v => { if (v.y !== 2) return;
+    const mine = byCom[v.comercial];
+    if (!mine) { sinObj[v.comercial] = (sinObj[v.comercial] || 0) + v.importe; return; }
+    const r = mine.find(x => x.c && x.c.includes(v.code)) || mine.find(x => !x.c);
+    if (r) r.real += v.importe; else sinObj[v.comercial] = (sinObj[v.comercial] || 0) + v.importe;
+  });
+  const sel = rows.filter(r => !S.comercial || r.com === S.comercial);
+  const t = sum(sel, r => r.t), real = sum(sel, r => r.real);
+  const pct = t ? real / t : null;
+  const coms = Object.keys(byCom).map(com => { const rs = byCom[com]; const tt = sum(rs, r => r.t), rr = sum(rs, r => r.real); return {com, t: tt, real: rr, pct: tt ? rr / tt : null}; }).sort((x, y) => y.t - x.t);
+  const mer = {};
+  sel.forEach(r => { const o = mer[r.m] = mer[r.m] || {m: r.m, coms: [], t: 0, real: 0}; o.coms.push(r.com); o.t += r.t; o.real += r.real; });
+  const mercados = Object.values(mer).map(o => Object.assign(o, {pct: o.t ? o.real / o.t : null})).sort((x, y) => y.t - x.t);
+  return {anio: O.anio, ritmo: O.ritmo, objetivo: t, real, pct, falta: Math.max(0, t - real), ritmo_dif: pct == null ? null : pct - O.ritmo,
+    coms, mercados, sinObj: Object.entries(sinObj).filter(([, v]) => v).map(([com, v]) => ({com, real: v}))};
+}
+function estado(pct, ritmo){
+  if (pct == null) return ['—', ''];
+  if (pct >= 1) return ['Conseguido', 'st-ok'];
+  if (pct >= ritmo - 0.05) return ['En línea', 'st-ok'];
+  if (pct >= ritmo - 0.15) return ['Algo por debajo', 'st-warn'];
+  return ['Por debajo', 'st-bad'];
+}
+function progressEl(pct, ritmo){
+  const w = document.createElement('div'); w.className = 'prog';
+  const bar = document.createElement('div'); bar.className = 'prog-track';
+  const fill = document.createElement('span'); fill.className = 'prog-fill' + (pct != null && pct < ritmo - 0.15 ? ' low' : ''); fill.style.width = Math.min(100, (pct || 0) * 100) + '%';
+  const mark = document.createElement('i'); mark.className = 'prog-mark'; mark.style.left = (ritmo * 100) + '%'; mark.title = 'Ritmo esperado hoy';
+  bar.append(fill, mark);
+  const lab = document.createElement('span'); lab.className = 'prog-lab'; lab.textContent = pct == null ? '—' : F.share(pct);
+  w.append(bar, lab); return w;
+}
+function renderObjetivos(){
+  const o = objetivos(); const sec = document.getElementById('obj-block');
+  if (!o) { sec.hidden = true; return null; }
+  sec.hidden = false;
+  document.getElementById('obj-aviso').hidden = !(S.region || S.pais);
+  document.getElementById('obj-who').textContent = S.comercial ? (o.coms.some(c => c.com === S.comercial) ? S.comercial : S.comercial + ' (sin objetivo)') : 'Todos los comerciales con objetivo';
+  // per comercial
+  const box = document.getElementById('obj-com'); box.replaceChildren();
+  o.coms.forEach(c => {
+    const row = document.createElement('div'); row.className = 'objrow hit' + (S.comercial && S.comercial !== c.com ? ' dim' : '') + (S.comercial === c.com ? ' on' : '');
+    row.tabIndex = 0; row.onclick = () => toggle('comercial', c.com); row.onkeydown = e => { if (e.key === 'Enter') toggle('comercial', c.com); };
+    const head = document.createElement('div'); head.className = 'objrow-h';
+    const n = document.createElement('b'); n.textContent = c.com;
+    const v = document.createElement('span'); v.textContent = F.short(c.real) + ' de ' + F.short(c.t);
+    const [st, cls] = estado(c.pct, o.ritmo); const s = document.createElement('span'); s.className = 'st ' + cls; s.textContent = st;
+    head.append(n, v, s);
+    row.append(head, progressEl(c.pct, o.ritmo)); box.append(row);
+  });
+  o.sinObj.filter(c => !S.comercial || c.com === S.comercial).forEach(c => { const p = document.createElement('p'); p.className = 'note'; p.textContent = c.com + ': ' + F.eur(c.real) + (o.coms.some(x => x.com === c.com) ? ' vendidos en ' + o.anio + ' fuera de sus mercados con objetivo (no cuentan arriba).' : ' vendidos en ' + o.anio + ' sin objetivo asignado.'); box.append(p); });
+  // per market
+  rowsInto(document.getElementById('t-obj'), o.mercados.map(m => { const [st, cls] = estado(m.pct, o.ritmo); return {cells: [[m.m], [[...new Set(m.coms)].join(', '), 'l'], [F.eur(m.t)], [F.eur(m.real)], [progressEl(m.pct, o.ritmo), 'pc'], [F.eur(Math.max(0, m.t - m.real))], [st, 'st ' + cls]]}; }));
+  return o;
 }
 
 // ---------- drawing helpers ----------
@@ -141,7 +208,7 @@ function rowsInto(tb, rows){
   tb.replaceChildren(...rows.map(r => { const tr = document.createElement('tr');
     if (r.onClick) { tr.className = 'click'; tr.tabIndex = 0; tr.onclick = r.onClick; tr.onkeydown = e => { if (e.key === 'Enter') r.onClick(); }; }
     if (r.sel) tr.classList.add('sel');
-    r.cells.forEach(c => { const td = document.createElement('td'); td.textContent = c[0]; if (c[1]) td.className = c[1]; tr.appendChild(td); });
+    r.cells.forEach(c => { const td = document.createElement('td'); if (c[0] instanceof Node) td.append(c[0]); else td.textContent = c[0]; if (c[1]) td.className = c[1]; tr.appendChild(td); });
     return tr; }));
 }
 function fillSelect(sel, list, cur, all, onPick){
@@ -152,15 +219,17 @@ const uniq = a => [...new Set(a)].sort((x, y) => x.localeCompare(y, 'es'));
 
 function render(){
   const res = resumen(), pc = group('comercial'), pr = group('region'), pp = group('pais', r => ({region: r.region}));
-  const calcs = {resumen: res, lider_com: lider(pc, 'comercial'), lider_pais: lider(pp, 'pais')};
+  const obj = renderObjetivos();
+  const calcs = {resumen: res, lider_com: lider(pc, 'comercial'), lider_pais: lider(pp, 'pais'), obj};
   document.querySelectorAll('[data-k]').forEach(el => {
-    const [src, field, idx, fmt] = el.dataset.k.split(':');
-    let v = calcs[src];
-    if (field) { const row = v[+idx]; v = row ? row[field] : null; }
+    const p = el.dataset.k.split(':'); const src = p[0], field = p[1];
+    let v = calcs[src], fmt;
+    if (Array.isArray(v)) { const row = v[+p[2]]; v = row ? row[field] : null; fmt = p[3]; }
+    else if (field) { v = v ? v[field] : null; fmt = p[2]; }
     el.classList.remove('good', 'bad');
     if (v == null || (fmt && !isFinite(v))) { el.textContent = '—'; return; }
     el.textContent = fmt ? F[fmt](v) : v;
-    if (fmt === 'pct' || fmt === 'diffint') { el.classList.toggle('good', v > 0); el.classList.toggle('bad', v < 0); }
+    if (fmt === 'pct' || fmt === 'diffint' || fmt === 'pp') { el.classList.toggle('good', v > 0); el.classList.toggle('bad', v < 0); }
   });
   fillSelect(document.getElementById('sel-com'), uniq(V.map(r => r.comercial)), S.comercial, 'Todos los comerciales', v => setF({comercial: v}));
   fillSelect(document.getElementById('sel-reg'), uniq(V.map(r => r.region)), S.region, 'Todas las regiones', v => setF({region: v, pais: ''}));

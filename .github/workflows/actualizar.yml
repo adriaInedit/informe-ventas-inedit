@@ -33,6 +33,7 @@ jobs:
           SF_DOMAIN: ${{ vars.SF_DOMAIN }}
           SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
           SF_CLIENT_SECRET: ${{ secrets.SF_CLIENT_SECRET }}
+          OBJETIVOS: ${{ secrets.OBJETIVOS }}
         run: node scripts/build.mjs
 
       - name: Cifrar con la contraseña
