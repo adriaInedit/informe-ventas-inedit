@@ -1,0 +1,573 @@
+{
+ "codes": {
+  "CN": [
+   "China",
+   "Asia-Pacífico"
+  ],
+  "US": [
+   "Estados Unidos",
+   "Norteamérica"
+  ],
+  "ES": [
+   "España",
+   "Europa"
+  ],
+  "BR": [
+   "Brasil",
+   "Latinoamérica"
+  ],
+  "IT": [
+   "Italia",
+   "Europa"
+  ],
+  "HK": [
+   "Hong Kong",
+   "Asia-Pacífico"
+  ],
+  "PT": [
+   "Portugal",
+   "Europa"
+  ],
+  "IN": [
+   "India",
+   "Asia-Pacífico"
+  ],
+  "CO": [
+   "Colombia",
+   "Latinoamérica"
+  ],
+  "GB": [
+   "Reino Unido",
+   "Europa"
+  ],
+  "AR": [
+   "Argentina",
+   "Latinoamérica"
+  ],
+  "TR": [
+   "Turquía",
+   "Oriente Medio y África"
+  ],
+  "JP": [
+   "Japón",
+   "Asia-Pacífico"
+  ],
+  "DE": [
+   "Alemania",
+   "Europa"
+  ],
+  "MX": [
+   "México",
+   "Latinoamérica"
+  ],
+  "CH": [
+   "Suiza",
+   "Europa"
+  ],
+  "PE": [
+   "Perú",
+   "Latinoamérica"
+  ],
+  "FR": [
+   "Francia",
+   "Europa"
+  ],
+  "SV": [
+   "El Salvador",
+   "Latinoamérica"
+  ],
+  "BG": [
+   "Bulgaria",
+   "Europa"
+  ],
+  "IL": [
+   "Israel",
+   "Oriente Medio y África"
+  ],
+  "BD": [
+   "Bangladés",
+   "Asia-Pacífico"
+  ],
+  "MA": [
+   "Marruecos",
+   "Oriente Medio y África"
+  ],
+  "CL": [
+   "Chile",
+   "Latinoamérica"
+  ],
+  "KR": [
+   "Corea del Sur",
+   "Asia-Pacífico"
+  ],
+  "ID": [
+   "Indonesia",
+   "Asia-Pacífico"
+  ],
+  "GR": [
+   "Grecia",
+   "Europa"
+  ],
+  "TN": [
+   "Túnez",
+   "Oriente Medio y África"
+  ],
+  "PL": [
+   "Polonia",
+   "Europa"
+  ],
+  "AT": [
+   "Austria",
+   "Europa"
+  ],
+  "SG": [
+   "Singapur",
+   "Asia-Pacífico"
+  ],
+  "CA": [
+   "Canadá",
+   "Norteamérica"
+  ],
+  "BE": [
+   "Bélgica",
+   "Europa"
+  ],
+  "SI": [
+   "Eslovenia",
+   "Europa"
+  ],
+  "NL": [
+   "Países Bajos",
+   "Europa"
+  ],
+  "AE": [
+   "Emiratos Árabes",
+   "Oriente Medio y África"
+  ],
+  "AU": [
+   "Australia",
+   "Asia-Pacífico"
+  ],
+  "VN": [
+   "Vietnam",
+   "Asia-Pacífico"
+  ],
+  "EC": [
+   "Ecuador",
+   "Latinoamérica"
+  ],
+  "PH": [
+   "Filipinas",
+   "Asia-Pacífico"
+  ],
+  "ZA": [
+   "Sudáfrica",
+   "Oriente Medio y África"
+  ],
+  "PK": [
+   "Pakistán",
+   "Asia-Pacífico"
+  ],
+  "MT": [
+   "Malta",
+   "Europa"
+  ],
+  "CI": [
+   "Costa de Marfil",
+   "Oriente Medio y África"
+  ],
+  "RS": [
+   "Serbia",
+   "Europa"
+  ],
+  "VE": [
+   "Venezuela",
+   "Latinoamérica"
+  ],
+  "LK": [
+   "Sri Lanka",
+   "Asia-Pacífico"
+  ],
+  "GE": [
+   "Georgia",
+   "Europa"
+  ],
+  "CR": [
+   "Costa Rica",
+   "Latinoamérica"
+  ],
+  "TW": [
+   "Taiwán",
+   "Asia-Pacífico"
+  ],
+  "SA": [
+   "Arabia Saudí",
+   "Oriente Medio y África"
+  ],
+  "TH": [
+   "Tailandia",
+   "Asia-Pacífico"
+  ],
+  "FI": [
+   "Finlandia",
+   "Europa"
+  ],
+  "BH": [
+   "Baréin",
+   "Oriente Medio y África"
+  ],
+  "RO": [
+   "Rumanía",
+   "Europa"
+  ],
+  "HU": [
+   "Hungría",
+   "Europa"
+  ],
+  "PY": [
+   "Paraguay",
+   "Latinoamérica"
+  ],
+  "SK": [
+   "Eslovaquia",
+   "Europa"
+  ],
+  "EG": [
+   "Egipto",
+   "Oriente Medio y África"
+  ],
+  "DK": [
+   "Dinamarca",
+   "Europa"
+  ],
+  "NO": [
+   "Noruega",
+   "Europa"
+  ],
+  "KE": [
+   "Kenia",
+   "Oriente Medio y África"
+  ],
+  "CZ": [
+   "Chequia",
+   "Europa"
+  ],
+  "UZ": [
+   "Uzbekistán",
+   "Asia-Pacífico"
+  ],
+  "HR": [
+   "Croacia",
+   "Europa"
+  ],
+  "KP": [
+   "Corea del Norte",
+   "Asia-Pacífico"
+  ],
+  "MY": [
+   "Malasia",
+   "Asia-Pacífico"
+  ],
+  "NZ": [
+   "Nueva Zelanda",
+   "Asia-Pacífico"
+  ],
+  "IE": [
+   "Irlanda",
+   "Europa"
+  ],
+  "LU": [
+   "Luxemburgo",
+   "Europa"
+  ],
+  "SE": [
+   "Suecia",
+   "Europa"
+  ],
+  "EE": [
+   "Estonia",
+   "Europa"
+  ],
+  "LV": [
+   "Letonia",
+   "Europa"
+  ],
+  "LT": [
+   "Lituania",
+   "Europa"
+  ],
+  "UA": [
+   "Ucrania",
+   "Europa"
+  ],
+  "BA": [
+   "Bosnia y Herzegovina",
+   "Europa"
+  ],
+  "MK": [
+   "Macedonia del Norte",
+   "Europa"
+  ],
+  "AL": [
+   "Albania",
+   "Europa"
+  ],
+  "CY": [
+   "Chipre",
+   "Europa"
+  ],
+  "IS": [
+   "Islandia",
+   "Europa"
+  ],
+  "AD": [
+   "Andorra",
+   "Europa"
+  ],
+  "MD": [
+   "Moldavia",
+   "Europa"
+  ],
+  "BY": [
+   "Bielorrusia",
+   "Europa"
+  ],
+  "RU": [
+   "Rusia",
+   "Europa"
+  ],
+  "ME": [
+   "Montenegro",
+   "Europa"
+  ],
+  "QA": [
+   "Catar",
+   "Oriente Medio y África"
+  ],
+  "KW": [
+   "Kuwait",
+   "Oriente Medio y África"
+  ],
+  "OM": [
+   "Omán",
+   "Oriente Medio y África"
+  ],
+  "JO": [
+   "Jordania",
+   "Oriente Medio y África"
+  ],
+  "LB": [
+   "Líbano",
+   "Oriente Medio y África"
+  ],
+  "DZ": [
+   "Argelia",
+   "Oriente Medio y África"
+  ],
+  "NG": [
+   "Nigeria",
+   "Oriente Medio y África"
+  ],
+  "GH": [
+   "Ghana",
+   "Oriente Medio y África"
+  ],
+  "SN": [
+   "Senegal",
+   "Oriente Medio y África"
+  ],
+  "ET": [
+   "Etiopía",
+   "Oriente Medio y África"
+  ],
+  "TZ": [
+   "Tanzania",
+   "Oriente Medio y África"
+  ],
+  "MU": [
+   "Mauricio",
+   "Oriente Medio y África"
+  ],
+  "IR": [
+   "Irán",
+   "Oriente Medio y África"
+  ],
+  "IQ": [
+   "Irak",
+   "Oriente Medio y África"
+  ],
+  "UY": [
+   "Uruguay",
+   "Latinoamérica"
+  ],
+  "BO": [
+   "Bolivia",
+   "Latinoamérica"
+  ],
+  "GT": [
+   "Guatemala",
+   "Latinoamérica"
+  ],
+  "HN": [
+   "Honduras",
+   "Latinoamérica"
+  ],
+  "NI": [
+   "Nicaragua",
+   "Latinoamérica"
+  ],
+  "PA": [
+   "Panamá",
+   "Latinoamérica"
+  ],
+  "DO": [
+   "República Dominicana",
+   "Latinoamérica"
+  ],
+  "PR": [
+   "Puerto Rico",
+   "Latinoamérica"
+  ],
+  "CU": [
+   "Cuba",
+   "Latinoamérica"
+  ],
+  "MO": [
+   "Macao",
+   "Asia-Pacífico"
+  ],
+  "NP": [
+   "Nepal",
+   "Asia-Pacífico"
+  ],
+  "KH": [
+   "Camboya",
+   "Asia-Pacífico"
+  ],
+  "MM": [
+   "Myanmar",
+   "Asia-Pacífico"
+  ],
+  "KZ": [
+   "Kazajistán",
+   "Asia-Pacífico"
+  ],
+  "MN": [
+   "Mongolia",
+   "Asia-Pacífico"
+  ],
+  "AZ": [
+   "Azerbaiyán",
+   "Europa"
+  ],
+  "AM": [
+   "Armenia",
+   "Europa"
+  ]
+ },
+ "alias": {
+  "CHINA": "CN",
+  "PHILIPPINES": "PH",
+  "FILIPINAS": "PH",
+  "BRASIL": "BR",
+  "BRAZIL": "BR",
+  "ESPAÑA": "ES",
+  "ESPANA": "ES",
+  "SPAIN": "ES",
+  "PERU": "PE",
+  "PERÚ": "PE",
+  "CANADA": "CA",
+  "CANADÁ": "CA",
+  "USA": "US",
+  "U.S.A.": "US",
+  "UNITED STATES": "US",
+  "UNITED STATES OF AMERICA": "US",
+  "ESTADOS UNIDOS": "US",
+  "UNITED KINGDOM": "GB",
+  "UK": "GB",
+  "REINO UNIDO": "GB",
+  "ENGLAND": "GB",
+  "PORTUGAL": "PT",
+  "ITALY": "IT",
+  "ITALIA": "IT",
+  "FRANCE": "FR",
+  "FRANCIA": "FR",
+  "GERMANY": "DE",
+  "ALEMANIA": "DE",
+  "DEUTSCHLAND": "DE",
+  "MEXICO": "MX",
+  "MÉXICO": "MX",
+  "INDIA": "IN",
+  "TURKEY": "TR",
+  "TÜRKIYE": "TR",
+  "TURQUÍA": "TR",
+  "TURQUIA": "TR",
+  "JAPAN": "JP",
+  "JAPÓN": "JP",
+  "HONG KONG": "HK",
+  "TAIWAN": "TW",
+  "KOREA": "KR",
+  "SOUTH KOREA": "KR",
+  "COLOMBIA": "CO",
+  "ARGENTINA": "AR",
+  "CHILE": "CL",
+  "ECUADOR": "EC",
+  "NETHERLANDS": "NL",
+  "HOLANDA": "NL",
+  "BELGIUM": "BE",
+  "BÉLGICA": "BE",
+  "SWITZERLAND": "CH",
+  "SUIZA": "CH",
+  "AUSTRIA": "AT",
+  "POLAND": "PL",
+  "POLONIA": "PL",
+  "MOROCCO": "MA",
+  "MARRUECOS": "MA",
+  "ISRAEL": "IL",
+  "VIETNAM": "VN",
+  "VIET NAM": "VN",
+  "INDONESIA": "ID",
+  "THAILAND": "TH",
+  "AUSTRALIA": "AU",
+  "GREECE": "GR",
+  "GRECIA": "GR",
+  "BULGARIA": "BG",
+  "ROMANIA": "RO",
+  "RUMANIA": "RO",
+  "HUNGARY": "HU",
+  "CZECH REPUBLIC": "CZ",
+  "CZECHIA": "CZ",
+  "SLOVENIA": "SI",
+  "CROATIA": "HR",
+  "SERBIA": "RS",
+  "SOUTH AFRICA": "ZA",
+  "EGYPT": "EG",
+  "TUNISIA": "TN",
+  "TÚNEZ": "TN",
+  "PAKISTAN": "PK",
+  "BANGLADESH": "BD",
+  "SRI LANKA": "LK",
+  "SAUDI ARABIA": "SA",
+  "UNITED ARAB EMIRATES": "AE",
+  "UAE": "AE",
+  "EMIRATOS ÁRABES UNIDOS": "AE",
+  "SINGAPORE": "SG",
+  "EL SALVADOR": "SV",
+  "COSTA RICA": "CR",
+  "VENEZUELA": "VE",
+  "PARAGUAY": "PY",
+  "DENMARK": "DK",
+  "NORWAY": "NO",
+  "FINLAND": "FI",
+  "SWEDEN": "SE",
+  "IRELAND": "IE",
+  "UZBEKISTAN": "UZ",
+  "GEORGIA": "GE",
+  "KENYA": "KE",
+  "BAHRAIN": "BH",
+  "MALTA": "MT",
+  "SLOVAKIA": "SK",
+  "CÔTE D'IVOIRE": "CI",
+  "IVORY COAST": "CI"
+ }
+}
