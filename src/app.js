@@ -6,6 +6,8 @@
 const YS = RAW.years, NY = [0, 1, 2];
 const COLS = ['var(--c0)', 'var(--c1)', 'var(--c2)'];
 const V = RAW.v.map(r => ({comercial: RAW.com[r[0]], pais: RAW.pais[r[1]][0], region: RAW.pais[r[1]][1], code: RAW.pais[r[1]][2], y: r[2], mes: r[3], tipo: RAW.tipo[r[4]], importe: r[5], operaciones: r[6], ytd: r[7], ops_ytd: r[8]}));
+const OPP = (RAW.open || []).map(r => ({nombre: r[0], cliente: RAW.cli[r[1]], comercial: RAW.com[r[2]], pais: RAW.pais[r[3]][0], region: RAW.pais[r[3]][1], code: RAW.pais[r[3]][2],
+  tipo: RAW.tipo[r[4]], etapa: RAW.etapas[r[5]], etapaIdx: r[5], importe: r[6], prob: r[7], cierre: r[8] || ''}));
 const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pais: RAW.pais[r[2]][0], region: RAW.pais[r[2]][1], code: RAW.pais[r[2]][2], y: r[3], tipo: RAW.tipo[r[4]], importe: r[5], ytd: r[6]}));
 
 // ---------- language ----------
@@ -93,6 +95,18 @@ const EN = {
   'Conseguido': 'Achieved', 'En línea': 'On track', 'Algo por debajo': 'Slightly behind', 'Por debajo': 'Behind',
   'Ventas ganadas por año': 'Won sales by year', 'Ventas ganadas por mes': 'Won sales by month',
   'Ventas por comercial': 'Sales by salesperson', 'Otros': 'Other', 'Filtros': 'Filters', 'Ordenar': 'Sort',
+  // pipeline
+  'Pipeline': 'Pipeline', 'Oportunidades abiertas': 'Open opportunities',
+  'Oportunidades que todavía no están cerradas (ni ganadas ni perdidas), con los filtros de comercial, tipo de cliente, región y país. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.':
+    'Opportunities that are not closed yet (neither won nor lost), with the salesperson, customer type, region and country filters. The weighted value multiplies each opportunity by its probability. Click a stage to see only its opportunities in the list.',
+  'Pipeline abierto': 'Open pipeline', 'oportunidades': 'opportunities', 'Pipeline ponderado': 'Weighted pipeline', 'Importe × probabilidad': 'Value × probability',
+  'Cierre previsto antes de fin de año': 'Expected to close by year end', 'ponderado': 'weighted', 'Con fecha de cierre vencida': 'Past their close date',
+  'oportunidades por actualizar': 'opportunities to update', 'Cierre previsto por mes': 'Expected close by month', 'Importe': 'Value', 'Ponderado': 'Weighted',
+  'Por etapa': 'By stage', 'Etapa': 'Stage', 'Oportunidades': 'Opportunities', 'Prob. media': 'Avg. prob.', 'Cierre antes de fin de año': 'Closing by year end',
+  'Vencidas': 'Overdue', 'Lista de oportunidades': 'Opportunity list', 'Ver todas': 'Show all', 'Ver menos': 'Show fewer', 'Oportunidad': 'Opportunity', 'Prob.': 'Prob.',
+  'Cierre previsto': 'Expected close', 'Vencida': 'Overdue', 'Más tarde': 'Later', 'Antes': 'Earlier',
+  'Oportunidades abiertas: todas las oportunidades de Salesforce que no están cerradas, con su importe, probabilidad y fecha de cierre prevista. Las vencidas son las que tienen una fecha de cierre anterior a hoy.':
+    'Open opportunities: every Salesforce opportunity that is not closed, with its value, probability and expected close date. Overdue ones have a close date earlier than today.',
   // regions
   'Europa': 'Europe', 'Asia-Pacífico': 'Asia-Pacific', 'Latinoamérica': 'Latin America', 'Norteamérica': 'North America',
   'Oriente Medio y África': 'Middle East & Africa', 'Sin país': 'No country', 'Sin país en la cuenta': 'No country on account',
@@ -127,7 +141,7 @@ const TEXT_NODES = [];
 function collectText(){
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue;
-    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,.chart,#obj-com,#activos,#obj-who')) continue;
+    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,.chart,#obj-com,#activos,#obj-who,#opp-title,#opp-count,#opp-more')) continue;
     TEXT_NODES.push([n, t]); }
 }
 function applyLang(){
@@ -263,6 +277,88 @@ function renderObjetivos(){
   return o;
 }
 
+
+// ---------- pipeline (open opportunities) ----------
+const SP = {etapa: '', todas: false};
+function pipeline(){
+  if (!OPP.length) return null;
+  const hoy = RAW.hoy, finAnio = YS[2] + '-12-31';
+  const o = OPP.filter(r => match(r));
+  const pond = r => r.importe * (r.prob == null ? 0 : r.prob / 100);
+  const anio = o.filter(r => r.cierre && r.cierre <= finAnio), venc = o.filter(r => r.cierre && r.cierre < hoy);
+  const res = {total: sum(o, r => r.importe), n: o.length, pond: sum(o, pond), anio: sum(anio, r => r.importe), anio_pond: sum(anio, pond),
+    venc: sum(venc, r => r.importe), venc_n: venc.length, rows: o, pondF: pond};
+  // by stage, in Salesforce stage order
+  const st = {};
+  o.forEach(r => { const s = st[r.etapa] = st[r.etapa] || {etapa: r.etapa, idx: r.etapaIdx, n: 0, importe: 0, pond: 0, probSum: 0, probN: 0};
+    s.n++; s.importe += r.importe; s.pond += pond(r); if (r.prob != null) { s.probSum += r.prob; s.probN++; } });
+  res.etapas = Object.values(st).map(s => Object.assign(s, {prob: s.probN ? s.probSum / s.probN / 100 : null})).sort((x, y) => x.idx - y.idx);
+  // by salesperson
+  const cm = {};
+  o.forEach(r => { const c = cm[r.comercial] = cm[r.comercial] || {comercial: r.comercial, n: 0, importe: 0, pond: 0, anio: 0, venc: 0};
+    c.n++; c.importe += r.importe; c.pond += pond(r); if (r.cierre && r.cierre <= finAnio) c.anio += r.importe; if (r.cierre && r.cierre < hoy) c.venc++; });
+  res.coms = Object.values(cm).sort((x, y) => y.importe - x.importe);
+  // by expected close month: overdue, the next 12 months, later
+  const [hy, hm] = hoy.split('-').map(Number);
+  const months = [];
+  for (let i = 0; i < 12; i++) { const d = new Date(Date.UTC(hy, hm - 1 + i, 1)); months.push(d.toISOString().slice(0, 7)); }
+  const buckets = [{k: 'venc', label: T('Vencidas'), importe: 0, pond: 0}].concat(months.map(m => ({k: m, label: MESES[LANG][+m.slice(5) - 1] + ' ' + m.slice(2, 4), importe: 0, pond: 0})), [{k: 'later', label: T('Más tarde'), importe: 0, pond: 0}]);
+  const bi = Object.fromEntries(buckets.map((b, i) => [b.k, i]));
+  o.forEach(r => { if (!r.cierre) return; const k = r.cierre < hoy ? 'venc' : (bi[r.cierre.slice(0, 7)] != null ? r.cierre.slice(0, 7) : 'later');
+    const b = buckets[bi[k]]; b.importe += r.importe; b.pond += pond(r); });
+  res.meses = buckets;
+  return res;
+}
+const fmtDate = s => { if (!s) return '—'; const [y, m, d] = s.split('-'); return LANG === 'en' ? `${+d} ${MESES.en[+m - 1]} ${y}` : `${d}/${m}/${y}`; };
+function drawPipe(el, rows){
+  el.replaceChildren(); if (!rows.some(r => r.importe)) return emptyMsg(el);
+  const tip = tipFor(el);
+  const W = el.clientWidth || 400, H = 260, mb = 40;
+  const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', T('Cierre previsto por mes'));
+  const max = d3.max(rows, r => r.importe) || 1;
+  const y = d3.scaleLinear().domain([0, max]).nice().range([H - mb, 10]);
+  const ticks = y.ticks(4); const ml = measure(svg, ticks.map(F.short)) + 8;
+  const x = d3.scaleBand().domain(rows.map(r => r.k)).range([ml, W]).padding(0.2);
+  ticks.forEach(t => { svg.append('line').attr('x1', ml).attr('x2', W).attr('y1', y(t)).attr('y2', y(t)).style('stroke', 'var(--grid)');
+    svg.append('text').attr('x', ml - 6).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').text(F.short(t)); });
+  rows.forEach((r, i) => {
+    const g = svg.append('g');
+    g.append('rect').attr('x', x(r.k)).attr('width', x.bandwidth()).attr('y', y(r.importe)).attr('height', y(0) - y(r.importe)).style('fill', r.k === 'venc' ? 'var(--down)' : 'var(--c1)').style('opacity', r.k === 'venc' ? 0.55 : 1);
+    g.append('rect').attr('x', x(r.k) + x.bandwidth() * 0.2).attr('width', x.bandwidth() * 0.6).attr('y', y(r.pond)).attr('height', y(0) - y(r.pond)).style('fill', 'var(--c2)');
+    const step = W < 520 ? 2 : 1;
+    if (i % step === 0 || i === rows.length - 1) svg.append('text').attr('x', x(r.k) + x.bandwidth() / 2).attr('y', H - mb + 16).attr('text-anchor', 'middle').text(r.label);
+    g.append('rect').attr('x', x(r.k)).attr('width', x.bandwidth()).attr('y', 0).attr('height', H - mb).style('fill', 'transparent')
+      .on('mousemove', ev => tip.show(ev, r.label + '\n' + T('Importe') + ': ' + F.eur(r.importe) + '\n' + T('Ponderado') + ': ' + F.eur(r.pond))).on('mouseleave', () => tip.hide());
+  });
+  svg.append('line').attr('x1', ml).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--axis)');
+}
+function renderPipeline(){
+  const p = pipeline(); const sec = document.getElementById('pipe-block');
+  if (!p) { sec.hidden = true; return null; }
+  sec.hidden = false;
+  drawPipe(document.getElementById('ch-pipe'), p.meses);
+  rowsInto(document.getElementById('t-etapa'), p.etapas.map(s => ({sel: SP.etapa === s.etapa, onClick: () => { SP.etapa = SP.etapa === s.etapa ? '' : s.etapa; render(); }, cells: [
+    [s.etapa, '', s.idx], N(s.n, 'int'), N(s.importe, 'eur'), SH(s.prob), N(s.pond, 'eur')]})));
+  rowsInto(document.getElementById('t-pcom'), p.coms.map(c => ({sel: S.comercial === c.comercial, onClick: () => toggle('comercial', c.comercial), cells: [
+    [c.comercial], N(c.n, 'int'), N(c.importe, 'eur'), N(c.pond, 'eur'), N(c.anio, 'eur'), N(c.venc, 'int')]})));
+  let list = p.rows.filter(r => !SP.etapa || r.etapa === SP.etapa);
+  const total = list.length;
+  const tb = document.getElementById('t-opp');
+  const all = list.map(r => { const over = r.cierre && r.cierre < RAW.hoy; return {cells: [
+    [r.nombre, 'oname'], [r.cliente, 'l'], [r.comercial, 'l'], [T(r.tipo), 'l'], [paisName(r.pais, r.code), 'l'], [r.etapa, 'l', r.etapaIdx],
+    N(r.importe, 'eur'), [r.prob == null ? '—' : F.share(r.prob / 100), '', r.prob], N(p.pondF(r), 'eur'),
+    [fmtDate(r.cierre) + (over ? ' · ' + T('Vencida') : ''), over ? 'over' : '', r.cierre || null]]}; });
+  // default order: largest value first; the 50 first unless "show all"
+  const sorted = SORT['t-opp'] ? sortRows('t-opp', all) : all.slice().sort((x, y) => (y.cells[6][2] || 0) - (x.cells[6][2] || 0));
+  const shown = SP.todas ? sorted : sorted.slice(0, 50);
+  tb._rows = all; tb._limit = SP.todas ? null : 50;
+  rowsInto(tb, all);
+  document.getElementById('opp-title').textContent = T('Lista de oportunidades') + (SP.etapa ? ' · ' + SP.etapa : '');
+  document.getElementById('opp-count').textContent = (LANG === 'en' ? `Showing ${Math.min(shown.length, total)} of ${total}` : `Mostrando ${Math.min(shown.length, total)} de ${total}`);
+  const more = document.getElementById('opp-more'); more.hidden = total <= 50; more.textContent = SP.todas ? T('Ver menos') : T('Ver todas');
+  return p;
+}
+
 // ---------- drawing helpers ----------
 function tipFor(el){
   const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; el.appendChild(t);
@@ -368,7 +464,10 @@ function initSort(){
 function rowsInto(tb, rows){
   tb._rows = rows;
   if (!rows.length) { tb.replaceChildren(); const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 9; td.className = 'empty'; td.textContent = T('Sin ventas con estos filtros.'); return; }
-  tb.replaceChildren(...sortRows(tb.id, rows).map(r => { const tr = document.createElement('tr');
+  let ordered = sortRows(tb.id, rows);
+  if (tb.id === 't-opp' && !SORT['t-opp']) ordered = rows.slice().sort((x, y) => (y.cells[6][2] || 0) - (x.cells[6][2] || 0));
+  if (tb._limit) ordered = ordered.slice(0, tb._limit);
+  tb.replaceChildren(...ordered.map(r => { const tr = document.createElement('tr');
     if (r.onClick) { tr.className = 'click'; tr.tabIndex = 0; tr.onclick = r.onClick; tr.onkeydown = e => { if (e.key === 'Enter') r.onClick(); }; }
     if (r.sel) tr.classList.add('sel');
     r.cells.forEach(c => { const td = document.createElement('td'); if (c[0] instanceof Node) td.append(c[0]); else td.textContent = c[0]; if (c[1]) td.className = c[1]; tr.appendChild(td); });
@@ -383,8 +482,9 @@ const uniqBy = (a, label) => [...new Set(a)].sort((x, y) => (label ? label(x) : 
 function render(){
   const res = resumen(), pc = group('comercial'), pr = group('region'), pp = group('pais', r => ({region: r.region, code: r.code}));
   const obj = renderObjetivos();
+  const pipe = renderPipeline();
   const lc = lider(pc, 'comercial'), lp = lider(pp, 'pais');
-  const calcs = {resumen: res, lider_com: lc ? lc.c : null, lider_pais: lp ? paisName(lp.c, lp.code) : null, obj};
+  const calcs = {resumen: res, lider_com: lc ? lc.c : null, lider_pais: lp ? paisName(lp.c, lp.code) : null, obj, pipe};
   document.querySelectorAll('[data-k]').forEach(el => {
     const p = el.dataset.k.split(':'); const src = p[0], field = p[1];
     let v = calcs[src], fmt;
@@ -396,7 +496,7 @@ function render(){
     if (fmt === 'pct' || fmt === 'diffint' || fmt === 'pp') { el.classList.toggle('good', v > 0); el.classList.toggle('bad', v < 0); }
   });
   const regs = uniqBy(V.map(r => r.region), regionName), paises = uniqBy(V.filter(r => !S.region || r.region === S.region).map(r => r.pais), x => paisName(x));
-  fillSelect(document.getElementById('sel-com'), uniqBy(V.map(r => r.comercial)), S.comercial, T('Todos los comerciales'), v => setF({comercial: v}));
+  fillSelect(document.getElementById('sel-com'), uniqBy(V.map(r => r.comercial).concat(OPP.map(r => r.comercial))), S.comercial, T('Todos los comerciales'), v => setF({comercial: v}));
   fillSelect(document.getElementById('sel-tipo'), uniqBy(V.map(r => r.tipo), T), S.tipo, T('Todos los tipos'), v => setF({tipo: v}), T);
   fillSelect(document.getElementById('sel-reg'), regs, S.region, T('Todas las regiones'), v => setF({region: v, pais: ''}), regionName);
   fillSelect(document.getElementById('sel-pais'), paises, S.pais, T('Todos los países'), v => setF({pais: v}), x => paisName(x));
@@ -426,6 +526,7 @@ function setLang(l){
   LANG = l; try { localStorage.setItem('informe-lang', l); } catch (e) {}
   applyLang(); render();
 }
+document.getElementById('opp-more').addEventListener('click', () => { SP.todas = !SP.todas; render(); });
 document.getElementById('btn-limpiar').addEventListener('click', () => setF({comercial: '', tipo: '', region: '', pais: ''}));
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
