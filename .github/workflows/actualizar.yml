@@ -1,0 +1,58 @@
+name: Actualizar informe desde Salesforce
+
+on:
+  schedule:
+    - cron: '7 * * * *'   # cada hora (minuto 7, hora UTC)
+  workflow_dispatch:       # botón "Run workflow" para actualizar al momento
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      - name: Descargar datos de Salesforce y generar el informe
+        env:
+          SF_DOMAIN: ${{ vars.SF_DOMAIN }}
+          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
+          SF_CLIENT_SECRET: ${{ secrets.SF_CLIENT_SECRET }}
+        run: node scripts/build.mjs
+
+      - name: Cifrar con la contraseña
+        env:
+          PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+        run: |
+          test -n "$PAGE_PASSWORD" || { echo "Falta el secret PAGE_PASSWORD"; exit 1; }
+          npx staticrypt dist/report.html -p "$PAGE_PASSWORD" --short -d site --remember 30 \
+            --template-title "Ventas Inèdit" \
+            --template-instructions "Informe comercial interno de Inèdit. Introduce la contraseña para verlo." \
+            --template-placeholder "Contraseña" --template-button "Entrar" \
+            --template-error "Contraseña incorrecta" --template-remember "Recordarme en este equipo" \
+            --template-color-primary "#e8641e" --template-color-secondary "#f6f5f2"
+          mv site/report.html site/index.html
+          rm -f dist/report.html
+          printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

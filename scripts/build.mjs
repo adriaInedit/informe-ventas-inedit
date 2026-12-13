@@ -1,0 +1,113 @@
+// Builds the sales report from Salesforce into dist/report.html (not encrypted).
+// The GitHub Action then encrypts it with staticrypt into dist/index.html.
+//
+// Environment:
+//   SF_DOMAIN        e.g. https://inedit.my.salesforce.com  (default below)
+//   SF_CLIENT_ID     consumer key of the External Client App (secret)
+//   SF_CLIENT_SECRET consumer secret of the External Client App (secret)
+// Local test without Salesforce:  node scripts/build.mjs --sample sample.json
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const API = 'v61.0';
+const TZ = 'Europe/Madrid';
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MES_C = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+// ---- today in Madrid
+const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
+  .formatToParts(new Date()).map(p => [p.type, p.value]));
+const NOW = {y: +parts.year, m: +parts.month, d: +parts.day, hh: parts.hour, mm: parts.minute};
+const YEARS = [NOW.y - 2, NOW.y - 1, NOW.y];
+
+// ---- Salesforce
+async function sfRecords(){
+  const domain = (process.env.SF_DOMAIN || 'https://inedit.my.salesforce.com').replace(/\/$/, '');
+  const id = process.env.SF_CLIENT_ID, secret = process.env.SF_CLIENT_SECRET;
+  if (!id || !secret) throw new Error('Faltan los secrets SF_CLIENT_ID / SF_CLIENT_SECRET');
+  const tok = await fetch(domain + '/services/oauth2/token', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({grant_type: 'client_credentials', client_id: id, client_secret: secret})});
+  const tj = await tok.json();
+  if (!tok.ok) throw new Error('Login en Salesforce fallido: ' + (tj.error_description || tj.error || tok.status));
+  const base = tj.instance_url || domain;
+  const H = {Authorization: 'Bearer ' + tj.access_token};
+  const where = `WHERE IsWon = true AND CloseDate >= ${YEARS[0]}-01-01 AND CloseDate <= ${YEARS[2]}-12-31`;
+  const queries = [
+    `SELECT Owner.Name, Account.Name, Account.BillingCountry, CloseDate, convertCurrency(Amount) FROM Opportunity ${where}`,
+    `SELECT Owner.Name, Account.Name, Account.BillingCountry, CloseDate, Amount FROM Opportunity ${where}`,
+  ];
+  let lastErr;
+  for (const soql of queries) {
+    let url = `${base}/services/data/${API}/query?q=${encodeURIComponent(soql)}`;
+    const out = []; let ok = true;
+    while (url) {
+      const r = await fetch(url, {headers: H}); const j = await r.json();
+      if (!r.ok) { lastErr = JSON.stringify(j).slice(0, 300); ok = false; break; }
+      out.push(...j.records);
+      url = j.nextRecordsUrl ? base + j.nextRecordsUrl : null;
+    }
+    if (ok) return out.map(r => ({owner: r.Owner?.Name || 'Sin propietario', account: r.Account?.Name || 'Sin cuenta', country: r.Account?.BillingCountry || '', closeDate: r.CloseDate, amount: r.Amount ?? r.expr0 ?? 0}));
+  }
+  throw new Error('Consulta a Salesforce fallida: ' + lastErr);
+}
+
+// ---- countries
+const CT = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/countries.json'), 'utf8'));
+function country(raw){
+  const s = String(raw || '').trim();
+  if (!s || s === '-') return ['Sin país en la cuenta', 'Sin país'];
+  const up = s.toUpperCase();
+  const code = CT.codes[up] ? up : CT.alias[up];
+  if (code && CT.codes[code]) return CT.codes[code];
+  return [s, 'Otros'];
+}
+
+// ---- build
+const sampleIdx = process.argv.indexOf('--sample');
+const recs = sampleIdx > 0 ? JSON.parse(fs.readFileSync(process.argv[sampleIdx + 1], 'utf8')) : await sfRecords();
+if (!recs.length) throw new Error('Salesforce no ha devuelto oportunidades; no publico un informe vacío.');
+
+const idx = () => { const m = new Map(), list = []; return {list, get(k){ if (!m.has(k)) { m.set(k, list.length); list.push(k); } return m.get(k); }}; };
+const COM = idx(), PAIS = idx(), CLI = idx();
+const vAgg = new Map(), cAgg = new Map();
+for (const r of recs) {
+  const [y, mo, d] = r.closeDate.split('-').map(Number);
+  const yi = YEARS.indexOf(y); if (yi < 0) continue;
+  const amt = Number(r.amount) || 0;
+  const inYtd = mo < NOW.m || (mo === NOW.m && d <= NOW.d);
+  const [pn, reg] = country(r.country);
+  const ci = COM.get(r.owner), pi = PAIS.get(pn + '\u0000' + reg);
+  const vk = [ci, pi, yi, mo].join('|');
+  const v = vAgg.get(vk) || [ci, pi, yi, mo, 0, 0, 0, 0];
+  v[4] += amt; v[5] += 1; if (inYtd) { v[6] += amt; v[7] += 1; }
+  vAgg.set(vk, v);
+  if (amt > 0) {
+    const li = CLI.get(r.account), ck = [li, ci, pi, yi].join('|');
+    const c = cAgg.get(ck) || [li, ci, pi, yi, 0, 0];
+    c[4] += amt; if (inYtd) c[5] += amt;
+    cAgg.set(ck, c);
+  }
+}
+const round = a => a.map((x, i) => (i >= 4 ? Math.round(x) : x));
+const RAW = {
+  years: YEARS, mesActual: NOW.m,
+  com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list,
+  v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round),
+};
+
+const head = fs.readFileSync(path.join(ROOT, 'src/head.html'), 'utf8');
+const app = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+const d3 = fs.readFileSync(path.join(ROOT, 'node_modules/d3/dist/d3.min.js'), 'utf8');
+const ph = {
+  Y0: YEARS[0], Y1: YEARS[1], Y2: YEARS[2],
+  Y0S: String(YEARS[0]).slice(2), Y1S: String(YEARS[1]).slice(2), Y2S: String(YEARS[2]).slice(2),
+  CORTE: `${NOW.d} de ${MESES[NOW.m - 1]}`, CORTE_C: `${NOW.d} ${MES_C[NOW.m - 1]}`,
+  ACTUALIZADO: `${String(NOW.d).padStart(2, '0')}/${String(NOW.m).padStart(2, '0')}/${NOW.y} a las ${NOW.hh}:${NOW.mm}`,
+};
+const html = head.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in ph ? String(ph[k]) : m))
+  + '<script>' + d3 + '</script>\n<script>\nconst RAW = ' + JSON.stringify(RAW).replace(/<\//g, '<\\/') + ';\n' + app + '</script>\n</body>\n</html>\n';
+fs.mkdirSync(path.join(ROOT, 'dist'), {recursive: true});
+fs.writeFileSync(path.join(ROOT, 'dist/report.html'), html);
+console.log(`OK: ${recs.length} oportunidades, ${RAW.v.length} filas de ventas, ${RAW.c.length} filas de clientes. Corte: ${ph.CORTE} ${NOW.y}.`);
