@@ -6,7 +6,7 @@ Web: https://adriainedit.github.io/informe-ventas-inedit/
 
 ## Cómo se actualiza
 
-La GitHub Action `Actualizar informe desde Salesforce` se ejecuta cada hora (y a demanda con **Actions → Actualizar informe desde Salesforce → Run workflow**):
+La GitHub Action `Actualizar informe desde Salesforce` se ejecuta de lunes a viernes a las 7:00, 11:00 y 15:00 hora de Madrid (y a demanda con **Actions → Actualizar informe desde Salesforce → Run workflow**):
 
 1. Se conecta a Salesforce con una External Client App (flujo client credentials, solo lectura).
 2. Descarga las oportunidades ganadas de los tres últimos años y genera el informe (`scripts/build.mjs`).
