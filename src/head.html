@@ -114,6 +114,16 @@ th.sortable[data-sort="desc"]::after{content:"\25BC";opacity:1;color:var(--accen
 .listhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:var(--space-3)}
 .listhead h3{margin:0}
 .listhead .note{flex-basis:auto;margin-right:auto}
+.sec-first{margin-top:0}
+.cam-table{min-width:860px}
+.cam-table td.oname{white-space:normal;text-align:left;min-width:220px}
+.cam-table td.l{white-space:normal}
+td.chg{white-space:normal;text-align:left;min-width:240px}
+.chg .arr{color:var(--muted);margin:0 6px}
+.chg b{color:var(--heading)}
+.tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(--radius-sm,4px);font-size:12px;font-weight:700;white-space:nowrap;background:var(--light-gray)}
+.tag.up{color:var(--up)}.tag.down{color:var(--down)}
+.sec-summary{height:var(--space-8)}
 .btn-sm{font-size:14px;padding:6px 14px}
 td.over{color:var(--down);font-weight:700}
 #t-opp td.oname{white-space:normal;text-align:left}
@@ -154,6 +164,22 @@ td.over{color:var(--down);font-weight:700}
 <p class="note">Haz clic en un comercial, un tipo de cliente, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo. Haz clic en la cabecera de una columna para ordenar la tabla.</p>
 </div>
 
+
+<div id="cambios-block">
+<section class="sec sec-first" data-sec="cambios"><span class="eyebrow">Últimos 7 días</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="sb-cambios"><span>Qué ha cambiado</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<div class="sec-body" id="sb-cambios">
+<p class="sub"><span id="cam-rango">—</span> Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región y país.</p>
+<section class="kpis">
+<div class="card"><div class="k-l">Ventas cerradas</div><div class="k-v" data-k="cam:won:eur">—</div><div class="k-d"><span data-k="cam:won_n:int">—</span> operaciones ganadas</div></div>
+<div class="card"><div class="k-l">Oportunidades nuevas</div><div class="k-v" data-k="cam:nuevas_n:int">—</div><div class="k-d"><span data-k="cam:nuevas:eur">—</span> en importe</div></div>
+<div class="card"><div class="k-l">Cambios de etapa</div><div class="k-v" data-k="cam:etapas_n:int">—</div><div class="k-d"><span data-k="cam:avanzan:int">—</span> avanzan · <span data-k="cam:retroceden:int">—</span> retroceden · <span data-k="cam:perdidas:int">—</span> perdidas</div></div>
+</section>
+<div class="card tw mt"><h3>Ventas cerradas</h3><div class="scroll"><table class="cam-table"><thead><tr><th>Fecha de cierre</th><th class="l">Oportunidad</th><th class="l">Cliente</th><th class="l">Comercial</th><th class="l">País</th><th>Importe</th></tr></thead><tbody id="t-cwon" data-empty="Ninguna venta cerrada en estos días con estos filtros."></tbody></table></div></div>
+<div class="card tw mt"><h3>Oportunidades nuevas</h3><div class="scroll"><table class="cam-table"><thead><tr><th>Creada</th><th class="l">Oportunidad</th><th class="l">Cliente</th><th class="l">Comercial</th><th class="l">Etapa</th><th>Importe</th><th>Cierre previsto</th></tr></thead><tbody id="t-cnew" data-empty="Ninguna oportunidad nueva en estos días con estos filtros."></tbody></table></div></div>
+<div class="card tw mt"><h3>Cambios de etapa</h3><div class="scroll"><table class="cam-table"><thead><tr><th>Fecha</th><th class="l">Oportunidad</th><th class="l">Cliente</th><th class="l">Comercial</th><th class="l">Cambio</th><th>Importe</th></tr></thead><tbody id="t-cstage" data-empty="Ningún cambio de etapa en estos días con estos filtros."></tbody></table></div></div>
+</div>
+</div>
+<div class="sec-summary"></div>
 <section class="kpis">
 <div class="card"><div class="k-l">Ventas ganadas {{Y2}} (hasta {{CORTE_C}})</div><div class="k-v" data-k="resumen:importe:2:short">—</div><div class="k-d"><span data-k="resumen:crec_en:2:pct">—</span> vs mismo periodo {{Y1}}</div></div>
 <div class="card"><div class="k-l">Ventas ganadas {{Y1}}</div><div class="k-v" data-k="resumen:importe:1:short">—</div><div class="k-d"><span data-k="resumen:crec_total:1:pct">—</span> vs {{Y0}}</div></div>

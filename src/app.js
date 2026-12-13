@@ -8,11 +8,27 @@ const COLS = ['var(--c0)', 'var(--c1)', 'var(--c2)'];
 const V = RAW.v.map(r => ({comercial: RAW.com[r[0]], pais: RAW.pais[r[1]][0], region: RAW.pais[r[1]][1], code: RAW.pais[r[1]][2], y: r[2], mes: r[3], tipo: RAW.tipo[r[4]], importe: r[5], operaciones: r[6], ytd: r[7], ops_ytd: r[8]}));
 const OPP = (RAW.open || []).map(r => ({nombre: r[0], cliente: RAW.cli[r[1]], comercial: RAW.com[r[2]], pais: RAW.pais[r[3]][0], region: RAW.pais[r[3]][1], code: RAW.pais[r[3]][2],
   tipo: RAW.tipo[r[4]], etapa: RAW.etapas[r[5]], etapaIdx: r[5], importe: r[6], prob: r[7], cierre: r[8] || ''}));
+// last 7 days: [name, cli, com, pais, tipo, amount, date, ...extra]
+const CAM = RAW.cambios || null;
+const camRow = r => ({nombre: r[0], cliente: RAW.cli[r[1]], comercial: RAW.com[r[2]], pais: RAW.pais[r[3]][0], region: RAW.pais[r[3]][1], code: RAW.pais[r[3]][2],
+  tipo: RAW.tipo[r[4]], importe: r[5], fecha: r[6], x1: r[7], x2: r[8]});
+const CW = CAM ? CAM.won.map(camRow) : [], CN = CAM && CAM.nuevas ? CAM.nuevas.map(camRow) : null, CE = CAM && CAM.etapas ? CAM.etapas.map(camRow) : null;
 const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pais: RAW.pais[r[2]][0], region: RAW.pais[r[2]][1], code: RAW.pais[r[2]][2], y: r[3], tipo: RAW.tipo[r[4]], importe: r[5], ytd: r[6]}));
 
 // ---------- language ----------
 // Static page text is translated text node by text node (key = the Spanish text, trimmed).
 const EN = {
+  'Últimos 7 días': 'Last 7 days', 'Qué ha cambiado': 'What changed',
+  'Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región y país.':
+    'Closed sales, new opportunities and opportunities that changed stage in Salesforce, with the salesperson, customer type, region and country filters.',
+  'Ventas cerradas': 'Closed sales', 'operaciones ganadas': 'deals won', 'Oportunidades nuevas': 'New opportunities', 'en importe': 'in value',
+  'Cambios de etapa': 'Stage changes', 'avanzan ·': 'moved forward ·', 'retroceden ·': 'moved back ·', 'perdidas': 'lost',
+  'Fecha de cierre': 'Close date', 'Creada': 'Created', 'Fecha': 'Date', 'Cambio': 'Change',
+  'Avanza': 'Forward', 'Retrocede': 'Back', 'Perdida': 'Lost', 'Ganada': 'Won',
+  'Ninguna venta cerrada en estos días con estos filtros.': 'No sales closed in these days with these filters.',
+  'Ninguna oportunidad nueva en estos días con estos filtros.': 'No new opportunities in these days with these filters.',
+  'Ningún cambio de etapa en estos días con estos filtros.': 'No stage changes in these days with these filters.',
+  'No disponible: no se ha podido leer de Salesforce.': 'Not available: it could not be read from Salesforce.',
   'Actualizado el {{ACTUALIZADO}}': 'Updated {{ACTUALIZADO_EN}}',
   'Informe comercial · Uso interno': 'Sales report · Internal use',
   'Evolución de las ventas {{Y0}}–{{Y2}}': 'Sales performance {{Y0}}–{{Y2}}',
@@ -143,7 +159,7 @@ const TEXT_NODES = [];
 function collectText(){
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue;
-    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,.chart,#obj-com,#activos,#obj-who,#opp-title,#opp-count,#opp-more')) continue;
+    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,.chart,#obj-com,#activos,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango')) continue;
     TEXT_NODES.push([n, t]); }
 }
 function applyLang(){
@@ -362,6 +378,47 @@ function renderPipeline(){
   return p;
 }
 
+// ---------- what changed in the last 7 days ----------
+function stageMove(from, to){
+  const st = (CAM && CAM.st) || {}, a = st[from], b = st[to];
+  if (b && b.won) return ['Ganada', 'up', 'won'];
+  if (b && b.closed) return ['Perdida', 'down', 'lost'];
+  if (a && b) return b.o > a.o ? ['Avanza', 'up', 'up'] : ['Retrocede', 'down', 'down'];
+  return ['', '', ''];
+}
+function renderCambios(){
+  const blk = document.getElementById('cambios-block');
+  if (!CAM) { blk.hidden = true; return null; }
+  const w = CW.filter(r => match(r)), n = CN ? CN.filter(r => match(r)) : [], e = CE ? CE.filter(r => match(r)) : [];
+  const moves = e.map(r => stageMove(r.x1, r.x2)[2]);
+  const [dy, dm, dd] = CAM.desde.split('-').map(Number), [hy, hm, hd] = RAW.hoy.split('-').map(Number);
+  document.getElementById('cam-rango').textContent = LANG === 'en'
+    ? `From ${dd} ${MESES.en[dm - 1]} to ${hd} ${MESES.en[hm - 1]} ${hy}.`
+    : `Del ${dd}/${String(dm).padStart(2, '0')} al ${hd}/${String(hm).padStart(2, '0')}/${hy}.`;
+  const byDate = (a, b) => (b.cells[0][2] || '').localeCompare(a.cells[0][2] || '');
+  const nameCells = r => [[r.nombre || '—', 'oname'], [r.cliente, 'l'], [r.comercial, 'l']];
+  const sortDefault = (id, rows) => SORT[id] ? rows : rows.slice().sort(byDate);
+  rowsInto(document.getElementById('t-cwon'), sortDefault('t-cwon', w.map(r => ({cells: [[fmtDate(r.fecha), '', r.fecha], ...nameCells(r), [paisName(r.pais, r.code), 'l'], N(r.importe, 'eur')]}))));
+  const tn = document.getElementById('t-cnew');
+  if (CN) rowsInto(tn, sortDefault('t-cnew', n.map(r => ({cells: [[fmtDate(r.fecha), '', r.fecha], ...nameCells(r), [r.x1, 'l'], N(r.importe, 'eur'), [fmtDate(r.x2), '', r.x2 || null]]}))));
+  else { tn.dataset.empty = 'No disponible: no se ha podido leer de Salesforce.'; rowsInto(tn, []); }
+  const te = document.getElementById('t-cstage');
+  if (CE) rowsInto(te, sortDefault('t-cstage', e.map(r => {
+    const [lab, cls] = stageMove(r.x1, r.x2);
+    const cell = document.createElement('span');
+    const from = document.createElement('span'); from.textContent = r.x1;
+    const arr = document.createElement('span'); arr.className = 'arr'; arr.textContent = '→';
+    const to = document.createElement('b'); to.textContent = r.x2;
+    cell.append(from, arr, to);
+    if (lab) { const t = document.createElement('span'); t.className = 'tag ' + cls; t.textContent = T(lab); cell.append(t); }
+    return {cells: [[fmtDate(r.fecha), '', r.fecha], ...nameCells(r), [cell, 'chg', r.x1 + ' → ' + r.x2], N(r.importe, 'eur')]};
+  })));
+  else { te.dataset.empty = 'No disponible: no se ha podido leer de Salesforce.'; rowsInto(te, []); }
+  return {won: sum(w, r => r.importe), won_n: w.length, nuevas: CN ? sum(n, r => r.importe) : null, nuevas_n: CN ? n.length : null,
+    etapas_n: CE ? e.length : null, avanzan: CE ? moves.filter(m => m === 'up' || m === 'won').length : null,
+    retroceden: CE ? moves.filter(m => m === 'down').length : null, perdidas: CE ? moves.filter(m => m === 'lost').length : null};
+}
+
 // ---------- drawing helpers ----------
 function tipFor(el){
   const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; el.appendChild(t);
@@ -469,7 +526,7 @@ function initSort(){
 }
 function rowsInto(tb, rows){
   tb._rows = rows;
-  if (!rows.length) { tb.replaceChildren(); const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 9; td.className = 'empty'; td.textContent = T('Sin ventas con estos filtros.'); return; }
+  if (!rows.length) { tb.replaceChildren(); const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 9; td.className = 'empty'; td.textContent = T(tb.dataset.empty || 'Sin ventas con estos filtros.'); return; }
   let ordered = sortRows(tb.id, rows);
   if (tb.id === 't-opp' && !SORT['t-opp']) ordered = rows.slice().sort((x, y) => (y.cells[6][2] || 0) - (x.cells[6][2] || 0));
   if (tb._limit) ordered = ordered.slice(0, tb._limit);
@@ -489,8 +546,9 @@ function render(){
   const res = resumen(), pc = group('comercial'), pr = group('region'), pp = group('pais', r => ({region: r.region, code: r.code}));
   const obj = renderObjetivos();
   const pipe = renderPipeline();
+  const cam = renderCambios();
   const lc = lider(pc, 'comercial'), lp = lider(pp, 'pais');
-  const calcs = {resumen: res, lider_com: lc ? lc.c : null, lider_pais: lp ? paisName(lp.c, lp.code) : null, obj, pipe};
+  const calcs = {resumen: res, lider_com: lc ? lc.c : null, lider_pais: lp ? paisName(lp.c, lp.code) : null, obj, pipe, cam};
   document.querySelectorAll('[data-k]').forEach(el => {
     const p = el.dataset.k.split(':'); const src = p[0], field = p[1];
     let v = calcs[src], fmt;

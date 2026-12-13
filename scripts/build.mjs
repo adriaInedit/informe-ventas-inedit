@@ -22,6 +22,18 @@ const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: TZ,
   .formatToParts(new Date()).map(p => [p.type, p.value]));
 const NOW = {y: +parts.year, m: +parts.month, d: +parts.day, hh: parts.hour, mm: parts.minute};
 const YEARS = [NOW.y - 2, NOW.y - 1, NOW.y];
+// "what changed": the last 7 days including today, from 00:00 Madrid time
+const ymd = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+const DESDE = ymd(NOW.y, NOW.m, NOW.d - 6);
+const madridDate = iso => new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(iso));
+function madridMidnightUtc(day){
+  const guess = Date.parse(day + 'T00:00:00Z');
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
+    .formatToParts(new Date(guess)).map(x => [x.type, x.value]));
+  const asMadrid = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+  return new Date(guess - (asMadrid - guess)).toISOString().replace(/\.\d+Z$/, 'Z');
+}
+const SINCE = madridMidnightUtc(DESDE);
 
 // ---- Salesforce
 async function sfLogin(){
@@ -47,7 +59,7 @@ async function sfQuery(sf, variants, label){
       url = j.nextRecordsUrl ? sf.base + j.nextRecordsUrl : null;
     }
     if (ok) {
-      if (label !== 'etapas' && !soql.includes('RecordType')) console.log(`Aviso (${label}): no se pudo leer el tipo de cuenta (RecordType):`, lastErr);
+      if (variants.length > 1 && !soql.includes('RecordType')) console.log(`Aviso (${label}): no se pudo leer el tipo de cuenta (RecordType):`, lastErr);
       return out;
     }
   }
@@ -59,19 +71,48 @@ const variants = (fields, where) => [
   `SELECT ${fields}, convertCurrency(Amount) FROM Opportunity ${where}`,
   `SELECT ${fields}, Amount FROM Opportunity ${where}`,
 ];
-const common = r => ({owner: r.Owner?.Name || 'Sin propietario', account: r.Account?.Name || 'Sin cuenta', country: r.Account?.BillingCountry || '',
+const common = r => ({name: r.Name || '', owner: r.Owner?.Name || 'Sin propietario', account: r.Account?.Name || 'Sin cuenta', country: r.Account?.BillingCountry || '',
   type: r.Account?.RecordType?.Name || 'Sin tipo', closeDate: r.CloseDate, amount: r.Amount ?? r.expr0 ?? 0});
+const chunks = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, n + i)); return out; };
 async function sfData(){
   const sf = await sfLogin();
   // account type comes from the Account record type (Client, Distributor, Manufacturer, Other)
-  const won = await sfQuery(sf, variants('Owner.Name, Account.Name, Account.BillingCountry, CloseDate',
+  const won = await sfQuery(sf, variants('Name, Owner.Name, Account.Name, Account.BillingCountry, CloseDate',
     `WHERE IsWon = true AND CloseDate >= ${YEARS[0]}-01-01 AND CloseDate <= ${YEARS[2]}-12-31`), 'ganadas');
   const open = await sfQuery(sf, variants('Name, Owner.Name, Account.Name, Account.BillingCountry, StageName, Probability, CloseDate',
     'WHERE IsClosed = false'), 'abiertas');
-  let stages = [];
-  try { stages = (await sfQuery(sf, ['SELECT MasterLabel, SortOrder FROM OpportunityStage WHERE IsActive = true ORDER BY SortOrder'], 'etapas')).map(s => s.MasterLabel); }
-  catch (e) { console.log('Aviso: no se pudo leer el orden de las etapas.'); }
-  return {won: won.map(common), open: open.map(r => Object.assign(common(r), {name: r.Name || '', stage: r.StageName || '—', prob: r.Probability ?? null})), stages};
+  let stages = [], stageInfo = {};
+  try {
+    const st = await sfQuery(sf, ['SELECT MasterLabel, SortOrder, IsWon, IsClosed FROM OpportunityStage WHERE IsActive = true ORDER BY SortOrder'], 'etapas');
+    stages = st.map(s => s.MasterLabel);
+    st.forEach((s, i) => { stageInfo[s.MasterLabel] = {o: i, won: !!s.IsWon, closed: !!s.IsClosed}; });
+  } catch (e) { console.log('Aviso: no se pudo leer el orden de las etapas.'); }
+  const opp = r => Object.assign(common(r), {stage: r.StageName || '—'});
+  // ---- what changed in the last 7 days
+  let nuevas = null;
+  try {
+    nuevas = (await sfQuery(sf, variants('Name, Owner.Name, Account.Name, Account.BillingCountry, StageName, CloseDate, CreatedDate',
+      `WHERE CreatedDate >= ${SINCE}`), 'nuevas')).map(r => Object.assign(opp(r), {created: madridDate(r.CreatedDate)}));
+  } catch (e) { console.log('Aviso: no se pudieron leer las oportunidades nuevas.'); }
+  let etapas = null;
+  try {
+    // OpportunityHistory keeps a row each time stage, amount, probability or close date change; a stage change is a row whose stage differs from the previous row
+    const ids = [...new Set((await sfQuery(sf, [`SELECT OpportunityId FROM OpportunityHistory WHERE CreatedDate >= ${SINCE}`], 'historial')).map(r => r.OpportunityId))];
+    const hist = [], info = {};
+    for (const part of chunks(ids, 150)) {
+      const list = part.map(id => `'${id}'`).join(',');
+      hist.push(...await sfQuery(sf, [`SELECT OpportunityId, StageName, CreatedDate FROM OpportunityHistory WHERE OpportunityId IN (${list}) ORDER BY OpportunityId, CreatedDate`], 'historial'));
+      (await sfQuery(sf, variants('Id, Name, Owner.Name, Account.Name, Account.BillingCountry, StageName, CloseDate', `WHERE Id IN (${list})`), 'historial'))
+        .forEach(r => { info[r.Id] = opp(r); });
+    }
+    etapas = []; let prev = null;
+    for (const h of hist) {
+      if (prev && prev.OpportunityId === h.OpportunityId && prev.StageName !== h.StageName && h.CreatedDate >= SINCE.slice(0, 19) && info[h.OpportunityId])
+        etapas.push(Object.assign({}, info[h.OpportunityId], {from: prev.StageName, to: h.StageName, date: madridDate(h.CreatedDate)}));
+      prev = h;
+    }
+  } catch (e) { console.log('Aviso: no se pudo leer el historial de etapas (OpportunityHistory).'); }
+  return {won: won.map(common), open: open.map(r => Object.assign(opp(r), {prob: r.Probability ?? null})), stages, stageInfo, nuevas, etapas};
 }
 
 // ---- countries
@@ -137,10 +178,26 @@ if (objTxt && objTxt.trim()) {
     OBJ = {anio: o.anio, ritmo: doy / days, rows: o.objetivos.map(x => ({m: x.mercado, c: x.paises, com: x.comercial, t: x.objetivo}))};
   } else console.log(`Objetivos de ${o.anio} ignorados: el año actual es ${YEARS[2]}.`);
 }
+// ---- what changed in the last 7 days. Rows: [name, cli, com, pais, tipo, amount, date, ...]
+const base = r => { const [pn, reg, cc] = country(r.country);
+  return [r.name || '', CLI.get(r.account), COM.get(r.owner), PAIS.get(pn + '\u0000' + reg + '\u0000' + cc), TIPO.get(r.type || 'Sin tipo'), Math.round(Number(r.amount) || 0)]; };
+const SI = Array.isArray(SF) ? {} : (SF.stageInfo || {});
+const wonWeek = recs.filter(r => r.closeDate >= DESDE && r.closeDate <= HOY);
+const wonNames = new Set(wonWeek.map(r => r.name + '|' + r.account));
+const CAMBIOS = {
+  desde: DESDE,
+  // stage names with their Salesforce order and whether they are won / lost
+  st: SI,
+  won: wonWeek.map(r => [...base(r), r.closeDate]),
+  nuevas: Array.isArray(SF) || !SF.nuevas ? null : SF.nuevas.map(r => [...base(r), r.created, r.stage, r.closeDate || '']),
+  // a deal moved to a won stage already shows under sales closed, unless its close date is outside the 7 days
+  etapas: Array.isArray(SF) || !SF.etapas ? null : SF.etapas.filter(r => !(SI[r.to]?.won && wonNames.has(r.name + '|' + r.account)))
+    .map(r => [...base(r), r.date, r.from, r.to]),
+};
 const RAW = {
   years: YEARS, mesActual: NOW.m,
   com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list, tipo: TIPO.list, etapas: STG.list, open: openRows, hoy: `${NOW.y}-${String(NOW.m).padStart(2, '0')}-${String(NOW.d).padStart(2, '0')}`,
-  v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round), obj: OBJ,
+  v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round), obj: OBJ, cambios: CAMBIOS,
 };
 
 const head = fs.readFileSync(path.join(ROOT, 'src/head.html'), 'utf8');
@@ -165,6 +222,7 @@ fs.mkdirSync(path.join(ROOT, 'dist'), {recursive: true});
 fs.writeFileSync(path.join(ROOT, 'dist/report.html'), html);
 console.log('Tipos de cuenta:', TIPO.list.join(', '));
 console.log(`Abiertas: ${openRows.length} oportunidades (${OPEN.length - openRows.length} vencidas excluidas); etapas: ${STG.list.join(', ')}`);
+console.log(`Últimos 7 días (desde ${DESDE}): ${CAMBIOS.won.length} ventas cerradas, ${CAMBIOS.nuevas ? CAMBIOS.nuevas.length : 'sin datos de'} oportunidades nuevas, ${CAMBIOS.etapas ? CAMBIOS.etapas.length : 'sin datos de'} cambios de etapa.`);
 console.log(`OK: ${recs.length} oportunidades, ${RAW.v.length} filas de ventas, ${RAW.c.length} filas de clientes. Corte: ${ph.CORTE} ${NOW.y}.`);
 
 // ---- login page: staticrypt's template with the Fiery Inèdit logo and type
