@@ -98,6 +98,9 @@ td.pc{min-width:160px}
 .st{font-weight:700;font-size:13px;white-space:nowrap}
 .st-ok{color:var(--up)!important}.st-warn{color:#8a5a00!important}.st-bad{color:var(--down)!important}
 .legend .mk{display:inline-block;width:2px;height:12px;background:var(--accent);margin-right:6px;vertical-align:-1px}
+.stale{margin:0 0 var(--space-6);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:rgba(200,16,46,.07);border:1px solid rgba(200,16,46,.4);color:var(--down);font-size:15px;line-height:1.5;font-weight:600}
+.chart-note{margin:var(--space-3) 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
+.chart-note .dash{display:inline-block;width:18px;margin-right:6px;vertical-align:3px;border-top:2px dashed var(--dark-blue)}
 .aviso{margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--surface-muted);font-size:14px;color:var(--ink)}
 .tb-r{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .lang{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden}
@@ -147,6 +150,7 @@ td.over{color:var(--down);font-weight:700}
 <body>
 <header class="topbar"><div class="in"><img src="{{LOGO}}" alt="Fiery Inèdit"><div class="tb-r"><span class="meta">Actualizado el {{ACTUALIZADO}}</span><div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div></div></div></header>
 <div class="wrap">
+<p class="stale" id="aviso-datos" role="alert" hidden></p>
 <span class="eyebrow">Informe comercial · Uso interno</span>
 <h1>Evolución de las ventas {{Y0}}–{{Y2}}</h1>
 <p class="lede">En {{Y2}} se llevan <b data-k="resumen:importe:2:short">—</b> en ventas ganadas (hasta el {{CORTE}}): <b data-k="resumen:crec_en:2:pct">—</b> frente al mismo periodo de {{Y1}} y <b data-k="resumen:crec_en_2a:2:pct">—</b> frente al de {{Y0}}. El comercial que más sube en importe es <b data-k="lider_com">—</b> y el país, <b data-k="lider_pais">—</b>.</p>
@@ -209,7 +213,7 @@ td.over{color:var(--down);font-weight:700}
 <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div>
 <div class="grid2">
 <div class="card"><h3>Ventas por año</h3><div class="chart" id="ch-anual"></div></div>
-<div class="card"><h3>Ventas por mes</h3><div class="chart" id="ch-mensual"></div></div>
+<div class="card"><h3>Ventas por mes</h3><div class="chart" id="ch-mensual"></div><p class="chart-note"><i class="dash" aria-hidden="true"></i>El último mes de {{Y2}} todavía está en curso: solo suma las ventas hasta el {{CORTE}}, así que no es comparable con un mes completo. Pasa el ratón o toca ese punto para compararlo con los mismos días de años anteriores.</p></div>
 </div>
 
 </div>

@@ -198,6 +198,8 @@ const RAW = {
   years: YEARS, mesActual: NOW.m,
   com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list, tipo: TIPO.list, etapas: STG.list, open: openRows, hoy: `${NOW.y}-${String(NOW.m).padStart(2, '0')}-${String(NOW.d).padStart(2, '0')}`,
   v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round), obj: OBJ, cambios: CAMBIOS,
+  // build time (ms since epoch): the page warns when the data is more than a day old
+  generado: Date.now(),
 };
 
 const head = fs.readFileSync(path.join(ROOT, 'src/head.html'), 'utf8');

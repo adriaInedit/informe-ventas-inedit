@@ -67,6 +67,9 @@ const EN = {
   'Importe de oportunidades ganadas (Closed Won) por fecha de cierre, con los filtros aplicados. {{Y2}} llega hasta el {{CORTE}}.':
     'Value of won opportunities (Closed Won) by close date, with the filters applied. {{Y2}} runs up to {{CORTE_EN}}.',
   'Ventas por año': 'Sales by year', 'Ventas por mes': 'Sales by month',
+  'El último mes de {{Y2}} todavía está en curso: solo suma las ventas hasta el {{CORTE}}, así que no es comparable con un mes completo. Pasa el ratón o toca ese punto para compararlo con los mismos días de años anteriores.':
+    'The last month of {{Y2}} is still in progress: it only adds up sales to {{CORTE_EN}}, so it is not comparable with a full month. Hover over or tap that point to compare it with the same days in earlier years.',
+  'mes en curso': 'month in progress', 'Mes completo:': 'Full month:',
   'Equipo comercial': 'Sales team', 'Comerciales': 'Salespeople',
   'Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).':
     'Sales by opportunity owner, with the region and country filters. Click a salesperson to see only their sales. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).',
@@ -159,7 +162,7 @@ const TEXT_NODES = [];
 function collectText(){
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue;
-    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,.chart,#obj-com,#activos,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango')) continue;
+    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,.chart,#obj-com,#activos,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango,#aviso-datos')) continue;
     TEXT_NODES.push([n, t]); }
 }
 function applyLang(){
@@ -168,6 +171,20 @@ function applyLang(){
   TEXT_NODES.forEach(([n, es]) => { const k = es.trim(); n.nodeValue = LANG === 'en' && EN[k] != null ? es.replace(k, EN[k]) : es; });
   document.querySelectorAll('[data-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.aria)));
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
+  checkStale();
+}
+// ---------- stale data warning ----------
+// The report is rebuilt every hour. If the data is more than a day old the automatic update has probably
+// stopped (for example, GitHub turns off scheduled workflows after 60 days without activity in a public repo).
+function checkStale(){
+  const el = document.getElementById('aviso-datos'); if (!el || !RAW.generado) return;
+  const h = (Date.now() - RAW.generado) / 36e5;
+  el.hidden = !(h >= 24);
+  if (el.hidden) return;
+  const d = Math.floor(h / 24);
+  el.textContent = LANG === 'en'
+    ? `Warning: this data has not been updated since {{ACTUALIZADO_EN}} (${d === 1 ? 'more than a day ago' : d + ' days ago'}). The automatic update from Salesforce may have stopped, so please let whoever maintains this report know.`
+    : `Atención: estos datos no se actualizan desde el {{ACTUALIZADO}} (${d === 1 ? 'hace más de un día' : 'hace ' + d + ' días'}). Puede que la actualización automática desde Salesforce se haya detenido: avisa a quien mantiene este informe.`;
 }
 
 // ---------- data ----------
@@ -193,8 +210,9 @@ function resumen(){
     var_ops: pr ? q(d.ops_en, pr.ops_en) : null, var_clientes: pr ? q(d.cl_en, pr.cl_en) : null, var_paises: pr ? d.pa_en - pr.pa_en : null}); });
 }
 function mensual(){
-  const rows = MESES[LANG].map((n, i) => ({mes: i + 1, nombre_mes: n, v0: 0, v1: 0, v2: 0}));
-  V.forEach(r => { if (match(r)) rows[r.mes - 1]['v' + r.y] += r.importe; });
+  // p0..p2: for the month in progress, sales of each year up to the same day of the month
+  const rows = MESES[LANG].map((n, i) => ({mes: i + 1, nombre_mes: n, v0: 0, v1: 0, v2: 0, p0: 0, p1: 0, p2: 0}));
+  V.forEach(r => { if (!match(r)) return; rows[r.mes - 1]['v' + r.y] += r.importe; if (r.mes === RAW.mesActual) rows[r.mes - 1]['p' + r.y] += r.ytd; });
   return rows;
 }
 function group(key, extra){
@@ -476,14 +494,24 @@ function drawMensual(el, rows){
     svg.append('text').attr('x', ml - 6).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').text(F.short(t)); });
   const step = W < 420 ? 2 : 1;
   rows.forEach((r, i) => { if (i % step === 0) svg.append('text').attr('x', x(r.nombre_mes)).attr('y', H - 6).attr('text-anchor', 'middle').text(r.nombre_mes); });
+  // the month in progress only has the days up to today, so the current year is drawn solid for complete
+  // months, dashed into the month in progress and with a hollow point there
+  const cur = RAW.mesActual, dia = +RAW.hoy.slice(8, 10);
   keys.forEach((k, j) => {
-    // the current year is drawn only up to the current month
-    const pts = j === 2 ? rows.filter(r => r.mes <= RAW.mesActual) : rows;
-    svg.append('path').datum(pts).attr('d', d3.line().x(r => x(r.nombre_mes)).y(r => y(r[k]))).style('fill', 'none').style('stroke', COLS[j]).style('stroke-width', 2);
-    pts.forEach(r => svg.append('circle').attr('cx', x(r.nombre_mes)).attr('cy', y(r[k])).attr('r', 3).style('fill', COLS[j])); });
+    const ln = d3.line().x(r => x(r.nombre_mes)).y(r => y(r[k]));
+    const draw = (pts, dashed) => { if (pts.length > 1) svg.append('path').datum(pts).attr('d', ln).style('fill', 'none').style('stroke', COLS[j]).style('stroke-width', 2).style('stroke-dasharray', dashed ? '5 4' : null); };
+    const dot = r => svg.append('circle').attr('cx', x(r.nombre_mes)).attr('cy', y(r[k])).attr('r', 3).style('fill', COLS[j]);
+    if (j < 2) { draw(rows, false); rows.forEach(dot); return; }
+    const done = rows.filter(r => r.mes < cur), c = rows[cur - 1];
+    draw(done, false); draw(rows.filter(r => r.mes === cur - 1 || r.mes === cur), true); done.forEach(dot);
+    svg.append('circle').attr('cx', x(c.nombre_mes)).attr('cy', y(c[k])).attr('r', 4).style('fill', 'var(--white)').style('stroke', COLS[j]).style('stroke-width', 2);
+  });
+  const desde = LANG === 'en' ? `Days 1–${dia}:` : `Del 1 al ${dia}:`;
+  const tipTxt = r => r.mes !== cur ? r.nombre_mes + '\n' + keys.map((k, j) => YS[j] + ': ' + F.eur(r[k])).join('\n')
+    : [r.nombre_mes + ' · ' + T('mes en curso'), desde, ...[2, 1, 0].map(j => YS[j] + ': ' + F.eur(r[(j === 2 ? 'v' : 'p') + j])), T('Mes completo:'), ...[1, 0].map(j => YS[j] + ': ' + F.eur(r['v' + j]))].join('\n');
   const bw = (W - ml) / rows.length;
   rows.forEach(r => svg.append('rect').attr('x', x(r.nombre_mes) - bw / 2).attr('width', bw).attr('y', 0).attr('height', H).style('fill', 'transparent')
-    .on('mousemove', ev => tip.show(ev, r.nombre_mes + '\n' + keys.map((k, j) => YS[j] + ': ' + F.eur(r[k])).join('\n'))).on('mouseleave', () => tip.hide()));
+    .on('mousemove', ev => tip.show(ev, tipTxt(r))).on('mouseleave', () => tip.hide()));
 }
 // a cell is [shown, class, sortValue]; sortValue defaults to the shown text
 const N = (v, fmt, cls) => [v == null || !isFinite(v) ? '—' : F[fmt](v), cls, v];
@@ -611,4 +639,7 @@ const allSections = open => { document.querySelectorAll('.sec-btn').forEach(b =>
 document.getElementById('btn-expand').addEventListener('click', () => allSections(true));
 document.getElementById('btn-collapse').addEventListener('click', () => allSections(false));
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+// a page left open for days must also show the warning
+setInterval(checkStale, 10 * 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkStale(); });
 collectText(); initSort(); applyLang(); render();

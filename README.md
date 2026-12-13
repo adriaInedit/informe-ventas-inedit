@@ -28,12 +28,12 @@ Prueba local sin Salesforce: `npm ci && node scripts/build.mjs --sample datos.js
 
 ### Objetivos
 
-El secret `OBJETIVOS` contiene la previsión de ventas del año en este formato (solo se muestra si `anio` es el año en curso):
+El secret `OBJETIVOS` contiene la previsión de ventas del año en este formato (solo se muestra si `anio` es el año en curso). Los nombres e importes de este ejemplo son inventados; los reales van solo en el secret:
 
 ```json
 {"anio": 2026, "objetivos": [
-  {"mercado": "España", "paises": ["ES"], "comercial": "Jose Caballero", "objetivo": 490000},
-  {"mercado": "Otros", "paises": null, "comercial": "Jose Caballero", "objetivo": 30000}
+  {"mercado": "País A", "paises": ["XX"], "comercial": "Nombre Apellido", "objetivo": 100000},
+  {"mercado": "Otros", "paises": null, "comercial": "Nombre Apellido", "objetivo": 10000}
 ]}
 ```
 
