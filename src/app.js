@@ -364,7 +364,10 @@ function renderPipeline(){
 // ---------- drawing helpers ----------
 function tipFor(el){
   const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; el.appendChild(t);
-  return {show(ev, txt){ t.textContent = txt; t.hidden = false; const b = el.getBoundingClientRect(); let x = ev.clientX - b.left + 12; const y = ev.clientY - b.top + 12; if (x + t.offsetWidth > el.clientWidth) x = Math.max(0, ev.clientX - b.left - t.offsetWidth - 12); t.style.left = x + 'px'; t.style.top = y + 'px'; }, hide(){ t.hidden = true; }};
+  return {show(ev, txt){ t.textContent = txt; t.hidden = false; const b = el.getBoundingClientRect(); let x = ev.clientX - b.left + 12; let y = ev.clientY - b.top + 12;
+      if (x + t.offsetWidth > el.clientWidth) x = Math.max(0, ev.clientX - b.left - t.offsetWidth - 12);
+      if (y + t.offsetHeight > el.clientHeight) y = Math.max(0, ev.clientY - b.top - t.offsetHeight - 12);   // keep the tooltip inside the chart
+      t.style.left = x + 'px'; t.style.top = y + 'px'; }, hide(){ t.hidden = true; }};
 }
 function measure(svg, texts){ const g = svg.append('g'); let w = 0; texts.forEach(s => { w = Math.max(w, g.append('text').text(s).node().getComputedTextLength()); }); g.remove(); return w; }
 function emptyMsg(el){ const p = document.createElement('p'); p.className = 'empty'; p.textContent = T('Sin ventas con estos filtros.'); el.appendChild(p); }
@@ -531,5 +534,9 @@ function setLang(l){
 document.getElementById('opp-more').addEventListener('click', () => { SP.todas = !SP.todas; render(); });
 document.getElementById('btn-limpiar').addEventListener('click', () => setF({comercial: '', tipo: '', region: '', pais: ''}));
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+// on touch screens there is no "mouse leave": hide any tooltip when the page scrolls or is touched elsewhere
+const hideTips = () => document.querySelectorAll('.tip').forEach(t => { t.hidden = true; });
+window.addEventListener('scroll', hideTips, {passive: true});
+document.addEventListener('touchstart', e => { if (!e.target.closest('.chart')) hideTips(); }, {passive: true});
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 collectText(); initSort(); applyLang(); render();

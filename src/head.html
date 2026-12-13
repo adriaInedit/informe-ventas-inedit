@@ -19,6 +19,8 @@
   --space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;
   --font-brand:"Exo 2","Avenir Next LT Pro","Avenir Next","Segoe UI",sans-serif}
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:hidden;overflow-x:clip}
 body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--font-brand);font-size:16px;line-height:1.6}
 .topbar{border-bottom:1px solid var(--border);background:var(--white)}
 .topbar .in{max-width:1200px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
@@ -34,7 +36,7 @@ h2{font-size:32px;line-height:1.15;font-weight:700;color:var(--heading);margin:0
 h3{font-size:20px;line-height:1.25;font-weight:600;color:var(--heading);margin:0 0 var(--space-3)}
 .sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 var(--space-6);max-width:80ch}
 .card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-6);min-width:0}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--space-4)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:var(--space-4)}
 .kpis .card{background:var(--surface-muted);border-color:transparent}
 .k-l{font-size:14px;color:var(--muted);line-height:1.35}
 .k-v{font-size:34px;white-space:nowrap;line-height:1.1;font-weight:800;color:var(--heading);font-variant-numeric:tabular-nums;margin:var(--space-2) 0}
@@ -42,8 +44,8 @@ h3{font-size:20px;line-height:1.25;font-weight:600;color:var(--heading);margin:0
 .good,.bad{font-weight:700;white-space:nowrap}
 .good{color:var(--up)!important}.good::before{content:"▲ ";font-size:.8em}
 .bad{color:var(--down)!important}.bad::before{content:"▼ ";font-size:.8em}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:var(--space-4)}
-.chart{position:relative;min-height:260px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:var(--space-4)}
+.chart{position:relative;min-height:260px;overflow:hidden}
 .tw{overflow-x:auto}
 .scroll{max-height:480px;overflow-y:auto}
 .mt{margin-top:var(--space-4)}
@@ -77,7 +79,7 @@ summary{color:var(--link);cursor:pointer;font-weight:600}
 details li{margin-bottom:6px}
 footer{margin-top:var(--space-8);color:var(--muted);font-size:13px}
 .objgrid{display:grid;grid-template-columns:1fr;gap:var(--space-4);margin-top:var(--space-4)}
-#obj-com{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));column-gap:var(--space-8)}
+#obj-com{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));column-gap:var(--space-8)}
 #obj-com .note{grid-column:1/-1}
 .objrow{padding:var(--space-3) var(--space-3);border-radius:var(--radius-md);margin:0 calc(-1 * var(--space-3))}
 .objrow:hover,.objrow.on{background:var(--surface-muted)}
@@ -119,7 +121,7 @@ td.over{color:var(--down);font-weight:700}
 .opp-table{min-width:1180px;table-layout:auto}
 .opp-table th:first-child{width:24%}
 #t-opp td.l{white-space:normal}
-@media (max-width:640px){.fbar{position:static}h1{font-size:32px}h2{font-size:26px}.lede{font-size:18px}.k-v{font-size:28px}.wrap{padding-top:var(--space-8)}}
+@media (max-width:640px){.fbar{position:static}select{font-size:16px}.card{padding:var(--space-4)}.wrap{padding-left:16px;padding-right:16px}h1{font-size:32px}h2{font-size:26px}.lede{font-size:18px}.k-v{font-size:28px}.wrap{padding-top:var(--space-8)}}
 @media print{.fbar{position:static}.btn{display:none}.scroll{max-height:none;overflow:visible}}
 </style>
 </head>
