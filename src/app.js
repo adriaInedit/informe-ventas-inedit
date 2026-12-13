@@ -48,7 +48,7 @@ const EN = {
   'Quitar filtros': 'Clear filters',
   'Haz clic en un comercial, un tipo de cliente, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo. Haz clic en la cabecera de una columna para ordenar la tabla.':
     'Click a salesperson, customer type, region or country (in the charts or tables) to filter the whole report. Click again to remove it. Click a column header to sort a table.',
-  'Ventas ganadas {{Y2}} (hasta {{CORTE_C}})': 'Won sales {{Y2}} (to {{CORTE_C_EN}})',
+  'Ventas ganadas {{Y2}} (hasta hoy, {{CORTE_C}})': 'Won sales {{Y2}} (to today, {{CORTE_C_EN}})',
   'vs mismo periodo {{Y1}}': 'vs same period {{Y1}}',
   'Ventas ganadas {{Y1}}': 'Won sales {{Y1}}', 'Ventas ganadas {{Y0}}': 'Won sales {{Y0}}',
   'vs {{Y0}}': 'vs {{Y0}}', 'Año base': 'Base year',
