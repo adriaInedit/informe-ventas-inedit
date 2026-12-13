@@ -57,11 +57,11 @@ async function sfRecords(){
 const CT = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/countries.json'), 'utf8'));
 function country(raw){
   const s = String(raw || '').trim();
-  if (!s || s === '-') return ['Sin país en la cuenta', 'Sin país'];
+  if (!s || s === '-') return ['Sin país en la cuenta', 'Sin país', ''];
   const up = s.toUpperCase();
   const code = CT.codes[up] ? up : CT.alias[up];
-  if (code && CT.codes[code]) return CT.codes[code];
-  return [s, 'Otros'];
+  if (code && CT.codes[code]) return [...CT.codes[code], code];
+  return [s, 'Otros', ''];
 }
 
 // ---- build
@@ -77,8 +77,8 @@ for (const r of recs) {
   const yi = YEARS.indexOf(y); if (yi < 0) continue;
   const amt = Number(r.amount) || 0;
   const inYtd = mo < NOW.m || (mo === NOW.m && d <= NOW.d);
-  const [pn, reg] = country(r.country);
-  const ci = COM.get(r.owner), pi = PAIS.get(pn + '\u0000' + reg);
+  const [pn, reg, cc] = country(r.country);
+  const ci = COM.get(r.owner), pi = PAIS.get(pn + '\u0000' + reg + '\u0000' + cc);
   const vk = [ci, pi, yi, mo].join('|');
   const v = vAgg.get(vk) || [ci, pi, yi, mo, 0, 0, 0, 0];
   v[4] += amt; v[5] += 1; if (inYtd) { v[6] += amt; v[7] += 1; }
@@ -91,10 +91,22 @@ for (const r of recs) {
   }
 }
 const round = a => a.map((x, i) => (i >= 4 ? Math.round(x) : x));
+// ---- sales targets (secret OBJETIVOS, or --objetivos file locally); only for the current year
+let OBJ = null;
+const objIdx = process.argv.indexOf('--objetivos');
+const objTxt = objIdx > 0 ? fs.readFileSync(process.argv[objIdx + 1], 'utf8') : process.env.OBJETIVOS;
+if (objTxt && objTxt.trim()) {
+  const o = JSON.parse(objTxt);
+  if (o.anio === YEARS[2]) {
+    const start = Date.UTC(NOW.y, 0, 1), days = (Date.UTC(NOW.y + 1, 0, 1) - start) / 864e5;
+    const doy = (Date.UTC(NOW.y, NOW.m - 1, NOW.d) - start) / 864e5 + 1;
+    OBJ = {anio: o.anio, ritmo: doy / days, rows: o.objetivos.map(x => ({m: x.mercado, c: x.paises, com: x.comercial, t: x.objetivo}))};
+  } else console.log(`Objetivos de ${o.anio} ignorados: el año actual es ${YEARS[2]}.`);
+}
 const RAW = {
   years: YEARS, mesActual: NOW.m,
   com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list,
-  v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round),
+  v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round), obj: OBJ,
 };
 
 const head = fs.readFileSync(path.join(ROOT, 'src/head.html'), 'utf8');
@@ -103,6 +115,7 @@ const d3 = fs.readFileSync(path.join(ROOT, 'node_modules/d3/dist/d3.min.js'), 'u
 const asset = f => fs.readFileSync(path.join(ROOT, 'src/assets', f)).toString('base64');
 const FONTFACES = [400, 500, 600, 700, 800].map(w => `@font-face{font-family:"Exo 2";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${asset(`Exo2-${w}.woff2`)}) format("woff2")}`).join('\n');
 const ph = {
+  OBJ_ANIO: OBJ ? OBJ.anio : '', RITMO: OBJ ? Math.round(OBJ.ritmo * 100) + ' %' : '',
   FONTFACES, LOGO: 'data:image/png;base64,' + asset('fiery-inedit_logo.png'),
   Y0: YEARS[0], Y1: YEARS[1], Y2: YEARS[2],
   Y0S: String(YEARS[0]).slice(2), Y1S: String(YEARS[1]).slice(2), Y2S: String(YEARS[2]).slice(2),

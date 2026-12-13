@@ -19,8 +19,22 @@ Configuración (Settings → Secrets and variables → Actions):
 | Secret | `SF_CLIENT_ID` | Consumer Key de la External Client App |
 | Secret | `SF_CLIENT_SECRET` | Consumer Secret de la External Client App |
 | Secret | `PAGE_PASSWORD` | Contraseña de la web |
+| Secret (opcional) | `OBJETIVOS` | Objetivos de ventas del año en JSON (ver abajo). Se guardan como secret para que no queden públicos en el repositorio |
 | Variable (opcional) | `SF_DOMAIN` | `https://inedit.my.salesforce.com` (valor por defecto) |
 
 Para cambiar la contraseña basta con cambiar el secret `PAGE_PASSWORD` y lanzar la Action.
 
 Prueba local sin Salesforce: `npm ci && node scripts/build.mjs --sample datos.json`
+
+### Objetivos
+
+El secret `OBJETIVOS` contiene la previsión de ventas del año en este formato (solo se muestra si `anio` es el año en curso):
+
+```json
+{"anio": 2026, "objetivos": [
+  {"mercado": "España", "paises": ["ES"], "comercial": "Nombre del comercial", "objetivo": 100000},
+  {"mercado": "Otros", "paises": null, "comercial": "Nombre del comercial", "objetivo": 20000}
+]}
+```
+
+`paises` son códigos ISO de 2 letras; `null` significa «resto de países» de ese comercial. El nombre del comercial debe coincidir con el propietario en Salesforce.
