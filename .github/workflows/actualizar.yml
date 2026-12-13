@@ -1,13 +1,9 @@
 name: Actualizar informe desde Salesforce
 
 on:
-  # De lunes a viernes a las 7:00, 11:00 y 15:00 (hora de Madrid). GitHub usa hora UTC,
-  # así que hay una línea para invierno (UTC+1) y otra para verano (UTC+2); el paso
-  # "Comprobar horario" deja pasar solo la que corresponde en cada época del año.
   schedule:
-    - cron: '2 6,10,14 * * 1-5'   # invierno
-    - cron: '2 5,9,13 * * 1-5'    # verano
-  workflow_dispatch:              # botón "Run workflow" para actualizar al momento
+    - cron: '7 * * * *'   # cada hora (minuto 7, hora UTC)
+  workflow_dispatch:       # botón "Run workflow" para actualizar al momento
 
 permissions:
   contents: read
@@ -25,29 +21,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Comprobar horario (hora de Madrid)
-        id: horario
-        run: |
-          OFF=$(TZ=Europe/Madrid date +%z)
-          RUN=true
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            if [ "$OFF" = "+0100" ] && [ "${{ github.event.schedule }}" != "2 6,10,14 * * 1-5" ]; then RUN=false; fi
-            if [ "$OFF" = "+0200" ] && [ "${{ github.event.schedule }}" != "2 5,9,13 * * 1-5" ]; then RUN=false; fi
-          fi
-          echo "Hora de Madrid: $(TZ=Europe/Madrid date '+%H:%M') ($OFF) -> actualizar: $RUN"
-          echo "run=$RUN" >> "$GITHUB_OUTPUT"
-      - if: steps.horario.outputs.run == 'true'
-        uses: actions/checkout@v4
-      - if: steps.horario.outputs.run == 'true'
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-      - if: steps.horario.outputs.run == 'true'
-        run: npm ci
+      - run: npm ci
 
-      - if: steps.horario.outputs.run == 'true'
-        name: Descargar datos de Salesforce y generar el informe
+      - name: Descargar datos de Salesforce y generar el informe
         env:
           SF_DOMAIN: ${{ vars.SF_DOMAIN }}
           SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
@@ -55,8 +36,7 @@ jobs:
           OBJETIVOS: ${{ secrets.OBJETIVOS }}
         run: node scripts/build.mjs
 
-      - if: steps.horario.outputs.run == 'true'
-        name: Cifrar con la contraseña
+      - name: Cifrar con la contraseña
         env:
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
         run: |
@@ -71,12 +51,9 @@ jobs:
           rm -f dist/report.html
           printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
 
-      - if: steps.horario.outputs.run == 'true'
-        uses: actions/configure-pages@v5
-      - if: steps.horario.outputs.run == 'true'
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - if: steps.horario.outputs.run == 'true'
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4
