@@ -114,7 +114,6 @@ th.sortable[data-sort="desc"]::after{content:"\25BC";opacity:1;color:var(--accen
 .listhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:var(--space-3)}
 .listhead h3{margin:0}
 .listhead .note{flex-basis:auto;margin-right:auto}
-.sec-first{margin-top:0}
 .cam-table{min-width:860px}
 .cam-table td.oname{white-space:normal;text-align:left;min-width:220px}
 .cam-table td.l{white-space:normal}
@@ -123,7 +122,6 @@ td.chg{white-space:normal;text-align:left;min-width:240px}
 .chg b{color:var(--heading)}
 .tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(--radius-sm,4px);font-size:12px;font-weight:700;white-space:nowrap;background:var(--light-gray)}
 .tag.up{color:var(--up)}.tag.down{color:var(--down)}
-.sec-summary{height:var(--space-8)}
 .btn-sm{font-size:14px;padding:6px 14px}
 td.over{color:var(--down);font-weight:700}
 #t-opp td.oname{white-space:normal;text-align:left}
@@ -165,9 +163,15 @@ td.over{color:var(--down);font-weight:700}
 </div>
 
 
+<section class="kpis">
+<div class="card"><div class="k-l">Ventas ganadas {{Y2}} (hasta {{CORTE_C}})</div><div class="k-v" data-k="resumen:importe:2:short">—</div><div class="k-d"><span data-k="resumen:crec_en:2:pct">—</span> vs mismo periodo {{Y1}}</div></div>
+<div class="card"><div class="k-l">Ventas ganadas {{Y1}}</div><div class="k-v" data-k="resumen:importe:1:short">—</div><div class="k-d"><span data-k="resumen:crec_total:1:pct">—</span> vs {{Y0}}</div></div>
+<div class="card"><div class="k-l">Ventas ganadas {{Y0}}</div><div class="k-v" data-k="resumen:importe:0:short">—</div><div class="k-d">Año base</div></div>
+</section>
+
 <div id="cambios-block">
-<section class="sec sec-first" data-sec="cambios"><span class="eyebrow">Últimos 7 días</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="sb-cambios"><span>Qué ha cambiado</span><i class="chev" aria-hidden="true"></i></button></h2></section>
-<div class="sec-body" id="sb-cambios">
+<section class="sec" data-sec="cambios"><span class="eyebrow">Últimos 7 días</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-cambios"><span>Novedades de la semana</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<div class="sec-body" id="sb-cambios" hidden>
 <p class="sub"><span id="cam-rango">—</span> Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región y país.</p>
 <section class="kpis">
 <div class="card"><div class="k-l">Ventas cerradas</div><div class="k-v" data-k="cam:won:eur">—</div><div class="k-d"><span data-k="cam:won_n:int">—</span> operaciones ganadas</div></div>
@@ -179,21 +183,12 @@ td.over{color:var(--down);font-weight:700}
 <div class="card tw mt"><h3>Cambios de etapa</h3><div class="scroll"><table class="cam-table"><thead><tr><th>Fecha</th><th class="l">Oportunidad</th><th class="l">Cliente</th><th class="l">Comercial</th><th class="l">Cambio</th><th>Importe</th></tr></thead><tbody id="t-cstage" data-empty="Ningún cambio de etapa en estos días con estos filtros."></tbody></table></div></div>
 </div>
 </div>
-<div class="sec-summary"></div>
-<section class="kpis">
-<div class="card"><div class="k-l">Ventas ganadas {{Y2}} (hasta {{CORTE_C}})</div><div class="k-v" data-k="resumen:importe:2:short">—</div><div class="k-d"><span data-k="resumen:crec_en:2:pct">—</span> vs mismo periodo {{Y1}}</div></div>
-<div class="card"><div class="k-l">Ventas ganadas {{Y1}}</div><div class="k-v" data-k="resumen:importe:1:short">—</div><div class="k-d"><span data-k="resumen:crec_total:1:pct">—</span> vs {{Y0}}</div></div>
-<div class="card"><div class="k-l">Ventas ganadas {{Y0}}</div><div class="k-v" data-k="resumen:importe:0:short">—</div><div class="k-d">Año base</div></div>
-<div class="card"><div class="k-l">Operaciones ganadas {{Y2}}</div><div class="k-v" data-k="resumen:operaciones:2:int">—</div><div class="k-d"><span data-k="resumen:var_ops:2:pct">—</span> vs mismo periodo {{Y1}}</div></div>
-<div class="card"><div class="k-l">Ticket medio {{Y2}}</div><div class="k-v" data-k="resumen:ticket:2:eur">—</div><div class="k-d"><span data-k="resumen:var_ticket:2:pct">—</span> vs mismo periodo {{Y1}}</div></div>
-<div class="card"><div class="k-l">Clientes con compra {{Y2}}</div><div class="k-v" data-k="resumen:clientes:2:int">—</div><div class="k-d"><span data-k="resumen:var_clientes:2:pct">—</span> vs mismo periodo {{Y1}}</div></div>
-<div class="card"><div class="k-l">Países con venta {{Y2}}</div><div class="k-v" data-k="resumen:paises:2:int">—</div><div class="k-d"><span data-k="resumen:var_paises:2:diffint">—</span> vs mismo periodo {{Y1}}</div></div>
-</section>
+
 
 
 <div id="obj-block" hidden>
-<section class="sec" data-sec="obj"><span class="eyebrow">Objetivos {{OBJ_ANIO}}</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="sb-obj"><span>Estado de los objetivos</span><i class="chev" aria-hidden="true"></i></button></h2></section>
-<div class="sec-body" id="sb-obj">
+<section class="sec" data-sec="obj"><span class="eyebrow">Objetivos {{OBJ_ANIO}}</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-obj"><span>Estado de los objetivos</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<div class="sec-body" id="sb-obj" hidden>
 <p class="sub">Ventas ganadas de {{OBJ_ANIO}} frente a la previsión por comercial y mercado. La marca roja indica dónde habría que estar hoy si las ventas se repartieran por igual a lo largo del año ({{RITMO}} del año transcurrido). Haz clic en un comercial para ver solo sus mercados.</p>
 <p class="aviso" id="obj-aviso" hidden>Los objetivos están definidos por comercial y mercado, así que este bloque no aplica el filtro de tipo de cliente, región o país.</p>
 <section class="kpis">
@@ -208,8 +203,8 @@ td.over{color:var(--down);font-weight:700}
 </div>
 </div>
 </div>
-<section class="sec" data-sec="ventas"><span class="eyebrow">Ventas</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="sb-ventas"><span>Año a año y mes a mes</span><i class="chev" aria-hidden="true"></i></button></h2></section>
-<div class="sec-body" id="sb-ventas">
+<section class="sec" data-sec="ventas"><span class="eyebrow">Ventas</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-ventas"><span>Año a año y mes a mes</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<div class="sec-body" id="sb-ventas" hidden>
 <p class="sub">Importe de oportunidades ganadas (Closed Won) por fecha de cierre, con los filtros aplicados. {{Y2}} llega hasta el {{CORTE}}.</p>
 <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div>
 <div class="grid2">
@@ -218,15 +213,15 @@ td.over{color:var(--down);font-weight:700}
 </div>
 
 </div>
-<section class="sec" data-sec="com"><span class="eyebrow">Equipo comercial</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="sb-com"><span>Comerciales</span><i class="chev" aria-hidden="true"></i></button></h2></section>
-<div class="sec-body" id="sb-com">
+<section class="sec" data-sec="com"><span class="eyebrow">Equipo comercial</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-com"><span>Comerciales</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<div class="sec-body" id="sb-com" hidden>
 <p class="sub">Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).</p>
 <div class="card"><h3>Ventas por comercial y año</h3><div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div><div class="chart" id="ch-com"></div></div>
 <div class="card tw mt"><table><thead><tr><th>Comercial</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y1S}}/{{Y0S}}</th><th>Var. {{Y2S}}/{{Y1S}} (mismo periodo)</th><th>Cuota {{Y2}}</th><th>Operaciones {{Y2}}</th><th>Ticket medio {{Y2}}</th></tr></thead><tbody id="t-com"></tbody></table></div>
 
 </div>
-<section class="sec" data-sec="tipo"><span class="eyebrow">Canal</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="sb-tipo"><span>Tipo de cliente</span><i class="chev" aria-hidden="true"></i></button></h2></section>
-<div class="sec-body" id="sb-tipo">
+<section class="sec" data-sec="tipo"><span class="eyebrow">Canal</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-tipo"><span>Tipo de cliente</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<div class="sec-body" id="sb-tipo" hidden>
 <p class="sub">Tipo de cuenta en Salesforce (Record Type): Manufacturer, Distributor, Client u Other. Con los filtros de comercial, región y país. Haz clic en un tipo para ver solo sus ventas. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).</p>
 <div class="grid2">
 <div class="card"><h3>Ventas por tipo de cliente</h3><div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div><div class="chart" id="ch-tipo"></div></div>
@@ -234,8 +229,8 @@ td.over{color:var(--down);font-weight:700}
 </div>
 
 </div>
-<section class="sec" data-sec="mer"><span class="eyebrow">Mercados</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="sb-mer"><span>Regiones y países</span><i class="chev" aria-hidden="true"></i></button></h2></section>
-<div class="sec-body" id="sb-mer">
+<section class="sec" data-sec="mer"><span class="eyebrow">Mercados</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-mer"><span>Regiones y países</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<div class="sec-body" id="sb-mer" hidden>
 <p class="sub">País de facturación de la cuenta, con el filtro de comercial. Haz clic en una región o un país para filtrar. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).</p>
 <div class="grid2">
 <div class="card"><h3>Ventas por región</h3><div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div><div class="chart" id="ch-reg"></div></div>
@@ -244,16 +239,16 @@ td.over{color:var(--down);font-weight:700}
 <div class="card tw scroll mt"><table><thead><tr><th>País</th><th class="l">Región</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y2S}}/{{Y1S}}</th><th>Cuota {{Y2}}</th></tr></thead><tbody id="t-pais"></tbody></table></div>
 
 </div>
-<section class="sec" data-sec="cli"><span class="eyebrow">Cartera</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="sb-cli"><span>Clientes</span><i class="chev" aria-hidden="true"></i></button></h2></section>
-<div class="sec-body" id="sb-cli">
+<section class="sec" data-sec="cli"><span class="eyebrow">Cartera</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-cli"><span>Clientes</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<div class="sec-body" id="sb-cli" hidden>
 <p class="sub">Con todos los filtros aplicados. Nuevos: cuentas que compran por primera vez desde {{Y0}}. Perdidos: cuentas que compraron el año anterior y no este (con lo que facturaron ese año anterior).</p>
 <div class="card tw"><h3>Captación y retención</h3><table><thead><tr><th>Año</th><th>Clientes nuevos</th><th>Ventas a nuevos</th><th>Peso de nuevos</th><th>Recurrentes</th><th>Ventas a recurrentes</th><th>Perdidos</th><th>Ventas perdidas (año anterior)</th></tr></thead><tbody id="t-din"></tbody></table></div>
 <div class="card tw mt"><h3>Top 15 clientes {{Y0}}–{{Y2}}</h3><table><thead><tr><th>Cliente</th><th class="l">Comercial</th><th class="l">Tipo</th><th class="l">País</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y2S}}/{{Y1S}} (mismo periodo)</th></tr></thead><tbody id="t-top"></tbody></table></div>
 
 </div>
 <div id="pipe-block" hidden>
-<section class="sec" data-sec="pipe"><span class="eyebrow">Pipeline</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="sb-pipe"><span>Oportunidades abiertas</span><i class="chev" aria-hidden="true"></i></button></h2></section>
-<div class="sec-body" id="sb-pipe">
+<section class="sec" data-sec="pipe"><span class="eyebrow">Pipeline</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-pipe"><span>Oportunidades abiertas</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<div class="sec-body" id="sb-pipe" hidden>
 <p class="sub">Oportunidades que todavía no están cerradas (ni ganadas ni perdidas) y cuya fecha de cierre prevista no ha pasado, con los filtros de comercial, tipo de cliente, región y país. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.</p>
 <section class="kpis">
 <div class="card"><div class="k-l">Pipeline abierto</div><div class="k-v" data-k="pipe:total:short">—</div><div class="k-d"><span data-k="pipe:n:int">—</span> oportunidades</div></div>
