@@ -6,62 +6,88 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Ventas Inèdit {{Y0}}–{{Y2}}</title>
 <style>
-:root{--bg:#f6f5f2;--panel:#fff;--fg:#1d1d1b;--muted:#6b6a66;--line:#e3e1dc;--ok:#1f7a4d;--bad:#b3261e;--grid:#ecebe7;--axis:#c9c7c1;
-  --c0:#b9c4d0;--c1:#5b7c99;--c2:#e8641e;--radius:10px;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--serif:Georgia,"Times New Roman",serif}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--panel:#21201e;--fg:#f1efea;--muted:#a3a19b;--line:#393833;--ok:#5cc08a;--bad:#ff8a80;--grid:#2c2b28;--axis:#55534d;--c0:#56606b;--c1:#7f9fbd;--c2:#f2803f}}
+{{FONTFACES}}
+:root{
+  /* Fiery Inèdit design system tokens (Light layout) */
+  --fiery-red:#ef3344;--dark-blue:#002578;--light-blue:#0076cb;--cyan:#4dc2e8;--cool-gray:#646468;--text-gray:#3f3f3f;--white:#fff;--light-gray:#f2f3f4;
+  --surface:var(--white);--surface-muted:var(--light-gray);--ink:var(--text-gray);--heading:var(--dark-blue);--muted:var(--cool-gray);--accent:var(--fiery-red);--link:var(--light-blue);--focus:var(--light-blue);--border:rgba(0,37,120,.18);
+  --up:#007a50;--down:#c8102e;
+  /* year series: Fiery blues, light to dark (oldest to current) */
+  --c0:var(--cyan);--c1:var(--light-blue);--c2:var(--dark-blue);
+  --grid:rgba(0,37,120,.08);--axis:rgba(0,37,120,.35);
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;
+  --font-brand:"Exo 2","Avenir Next LT Pro","Avenir Next","Segoe UI",sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.45}
-.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
-h1{font-family:var(--serif);font-weight:400;font-size:30px;margin:0 0 8px;line-height:1.2}
-.lede{color:var(--muted);margin:0 0 22px;max-width:78ch;font-size:16px}
-.lede b{color:var(--fg);font-weight:600}
-h2{font-size:19px;font-weight:600;margin:38px 0 4px}
-h3{font-size:15px;font-weight:600;margin:0 0 10px}
-.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
-.k-l{font-size:12.5px;color:var(--muted)}
-.k-v{font-family:var(--serif);font-size:30px;font-variant-numeric:tabular-nums;margin:4px 0}
-.k-d{font-size:12.5px;color:var(--muted)}
-.good{color:var(--ok)!important}.bad{color:var(--bad)!important}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--font-brand);font-size:16px;line-height:1.6}
+.topbar{border-bottom:1px solid var(--border);background:var(--white)}
+.topbar .in{max-width:1200px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.topbar img{height:40px;width:auto;display:block}
+.topbar .meta{font-size:14px;color:var(--muted)}
+.wrap{max-width:1200px;margin:0 auto;padding:var(--space-12) 24px 64px}
+.eyebrow{display:block;margin:0 0 var(--space-2);font-size:13px;line-height:1.2;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:44px;line-height:1.1;font-weight:700;color:var(--heading);margin:0 0 var(--space-4)}
+.lede{font-size:20px;line-height:1.5;color:var(--ink);margin:0 0 var(--space-8);max-width:62ch}
+.lede b{color:var(--heading);font-weight:700}
+h2{font-size:32px;line-height:1.15;font-weight:700;color:var(--heading);margin:0 0 var(--space-2)}
+.sec{margin-top:var(--space-12)}
+h3{font-size:20px;line-height:1.25;font-weight:600;color:var(--heading);margin:0 0 var(--space-3)}
+.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 var(--space-6);max-width:80ch}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-6);min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--space-4)}
+.kpis .card{background:var(--surface-muted);border-color:transparent}
+.k-l{font-size:14px;color:var(--muted);line-height:1.35}
+.k-v{font-size:34px;white-space:nowrap;line-height:1.1;font-weight:800;color:var(--heading);font-variant-numeric:tabular-nums;margin:var(--space-2) 0}
+.k-d{font-size:14px;color:var(--muted)}
+.good,.bad{font-weight:700;white-space:nowrap}
+.good{color:var(--up)!important}.good::before{content:"▲ ";font-size:.8em}
+.bad{color:var(--down)!important}.bad::before{content:"▼ ";font-size:.8em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:var(--space-4)}
 .chart{position:relative;min-height:260px}
 .tw{overflow-x:auto}
-.scroll{max-height:460px;overflow-y:auto}
-.mt{margin-top:12px}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
-th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.scroll{max-height:480px;overflow-y:auto}
+.mt{margin-top:var(--space-4)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 td.l,th.l{text-align:left}
-th{font-weight:600;color:var(--muted);font-size:12.5px;position:sticky;top:0;background:var(--panel)}
+th{font-weight:700;color:var(--heading);font-size:13px;position:sticky;top:0;background:var(--surface-muted);border-bottom:2px solid var(--dark-blue)}
+tbody tr:nth-child(even) td{background:rgba(242,243,244,.6)}
 tr.click{cursor:pointer}
-tr.click:hover td{background:var(--bg)}
-tr.sel td{background:var(--bg);font-weight:600}
-.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin:0 0 10px;flex-wrap:wrap}
-.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
-.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.15);border-radius:8px;padding:6px 9px;font-size:12.5px;white-space:pre;z-index:5}
-svg text{fill:var(--muted);font-size:12px;font-family:var(--sans)}
+tr.click:hover td{background:var(--light-gray)}
+tr.click:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+tr.sel td{background:rgba(0,118,203,.10)!important;font-weight:700;color:var(--heading)}
+tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.legend{display:flex;gap:var(--space-4);font-size:14px;color:var(--muted);margin:0 0 var(--space-3);flex-wrap:wrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:var(--white);border:1px solid var(--border);border-radius:var(--radius-md);padding:8px 10px;font-size:13px;line-height:1.45;white-space:pre;z-index:5;color:var(--ink)}
+svg text{fill:var(--muted);font-size:12.5px;font-family:var(--font-brand)}
 .hit{cursor:pointer}
-.empty{color:var(--muted);font-size:13px;margin:12px 0}
-.fbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 22px;position:sticky;top:0;z-index:4;box-shadow:0 2px 10px rgba(0,0,0,.04)}
-.fbar label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);flex:1 1 170px;min-width:0}
-select{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);width:100%}
-.btn{font:inherit;font-size:13px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
-.note{flex-basis:100%;margin:0;font-size:12.5px;color:var(--muted)}
-.note b{color:var(--fg)}
-details{margin-top:38px;color:var(--muted);font-size:13px}
-details li{margin-bottom:5px}
-footer{margin-top:30px;color:var(--muted);font-size:12px}
-@media (max-width:600px){.fbar{position:static}h1{font-size:25px}}
-@media print{.fbar{position:static;box-shadow:none}.btn{display:none}.scroll{max-height:none;overflow:visible}body{background:#fff}}
+.empty{color:var(--muted);font-size:14px;margin:var(--space-3) 0}
+.fbar{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-end;margin:0 0 var(--space-8);position:sticky;top:0;z-index:4;border-color:var(--border)}
+.fbar label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--heading);flex:1 1 190px;min-width:0}
+select{font:inherit;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--white);color:var(--ink);width:100%}
+select:focus-visible,.btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;font:inherit;font-size:16px;font-weight:700;line-height:1.25;padding:10px 24px;border:2px solid var(--heading);border-radius:var(--radius-md);background:transparent;color:var(--heading);cursor:pointer}
+.btn:hover{background:var(--surface-muted)}
+.note{flex-basis:100%;margin:0;font-size:14px;color:var(--muted)}
+.note b{color:var(--heading)}
+details{margin-top:var(--space-12);color:var(--muted);font-size:14px;border-top:1px solid var(--border);padding-top:var(--space-6)}
+summary{color:var(--link);cursor:pointer;font-weight:600}
+details li{margin-bottom:6px}
+footer{margin-top:var(--space-8);color:var(--muted);font-size:13px}
+@media (max-width:640px){.fbar{position:static}h1{font-size:32px}h2{font-size:26px}.lede{font-size:18px}.k-v{font-size:28px}.wrap{padding-top:var(--space-8)}}
+@media print{.fbar{position:static}.btn{display:none}.scroll{max-height:none;overflow:visible}}
 </style>
 </head>
 <body>
+<header class="topbar"><div class="in"><img src="{{LOGO}}" alt="Fiery Inèdit"><span class="meta">Actualizado el {{ACTUALIZADO}}</span></div></header>
 <div class="wrap">
-<h1>Evolución comercial de Inèdit · {{Y0}}–{{Y2}}</h1>
+<span class="eyebrow">Informe comercial · Uso interno</span>
+<h1>Evolución de las ventas {{Y0}}–{{Y2}}</h1>
 <p class="lede">En {{Y2}} se llevan <b data-k="resumen:importe:2:short">—</b> en ventas ganadas (hasta el {{CORTE}}): <b data-k="resumen:crec_en:2:pct">—</b> frente al mismo periodo de {{Y1}} y <b data-k="resumen:crec_en_2a:2:pct">—</b> frente al de {{Y0}}. El comercial que más sube en importe es <b data-k="lider_com">—</b> y el país, <b data-k="lider_pais">—</b>.</p>
 
-<div class="card fbar">
+<div class="card fbar" role="region" aria-label="Filtros">
 <label>Comercial<select id="sel-com" aria-label="Comercial"></select></label>
 <label>Región<select id="sel-reg" aria-label="Región"></select></label>
 <label>País<select id="sel-pais" aria-label="País"></select></label>
@@ -80,7 +106,7 @@ footer{margin-top:30px;color:var(--muted);font-size:12px}
 <div class="card"><div class="k-l">Países con venta {{Y2}}</div><div class="k-v" data-k="resumen:paises:2:int">—</div><div class="k-d"><span data-k="resumen:var_paises:2:diffint">—</span> vs mismo periodo {{Y1}}</div></div>
 </section>
 
-<h2>Evolución de las ventas</h2>
+<section class="sec"><span class="eyebrow">Ventas</span><h2>Año a año y mes a mes</h2></section>
 <p class="sub">Importe de oportunidades ganadas (Closed Won) por fecha de cierre, con los filtros aplicados. {{Y2}} llega hasta el {{CORTE}}.</p>
 <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div>
 <div class="grid2">
@@ -88,12 +114,12 @@ footer{margin-top:30px;color:var(--muted);font-size:12px}
 <div class="card"><h3>Ventas por mes</h3><div class="chart" id="ch-mensual"></div></div>
 </div>
 
-<h2>Comerciales</h2>
+<section class="sec"><span class="eyebrow">Equipo comercial</span><h2>Comerciales</h2></section>
 <p class="sub">Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).</p>
 <div class="card"><h3>Ventas por comercial y año</h3><div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div><div class="chart" id="ch-com"></div></div>
 <div class="card tw mt"><table><thead><tr><th>Comercial</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y1S}}/{{Y0S}}</th><th>Var. {{Y2S}}/{{Y1S}} (mismo periodo)</th><th>Cuota {{Y2}}</th><th>Operaciones {{Y2}}</th><th>Ticket medio {{Y2}}</th></tr></thead><tbody id="t-com"></tbody></table></div>
 
-<h2>Regiones y países</h2>
+<section class="sec"><span class="eyebrow">Mercados</span><h2>Regiones y países</h2></section>
 <p class="sub">País de facturación de la cuenta, con el filtro de comercial. Haz clic en una región o un país para filtrar. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).</p>
 <div class="grid2">
 <div class="card"><h3>Ventas por región</h3><div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div><div class="chart" id="ch-reg"></div></div>
@@ -101,7 +127,7 @@ footer{margin-top:30px;color:var(--muted);font-size:12px}
 </div>
 <div class="card tw scroll mt"><table><thead><tr><th>País</th><th class="l">Región</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y2S}}/{{Y1S}}</th><th>Cuota {{Y2}}</th></tr></thead><tbody id="t-pais"></tbody></table></div>
 
-<h2>Clientes</h2>
+<section class="sec"><span class="eyebrow">Cartera</span><h2>Clientes</h2></section>
 <p class="sub">Con todos los filtros aplicados. Nuevos: cuentas que compran por primera vez desde {{Y0}}. Perdidos: cuentas que compraron el año anterior y no este (con lo que facturaron ese año anterior).</p>
 <div class="card tw"><h3>Captación y retención</h3><table><thead><tr><th>Año</th><th>Clientes nuevos</th><th>Ventas a nuevos</th><th>Peso de nuevos</th><th>Recurrentes</th><th>Ventas a recurrentes</th><th>Perdidos</th><th>Ventas perdidas (año anterior)</th></tr></thead><tbody id="t-din"></tbody></table></div>
 <div class="card tw mt"><h3>Top 15 clientes {{Y0}}–{{Y2}}</h3><table><thead><tr><th>Cliente</th><th class="l">Comercial</th><th class="l">País</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y2S}}/{{Y1S}} (mismo periodo)</th></tr></thead><tbody id="t-top"></tbody></table></div>
@@ -115,6 +141,6 @@ footer{margin-top:30px;color:var(--muted);font-size:12px}
 <li>Importes en euros tal como figuran en Salesforce, redondeados al euro. Las oportunidades con importe 0 € o negativo (abonos) cuentan en las ventas por comercial y país, pero no en las de clientes.</li>
 <li>Clientes nuevos y perdidos solo miran desde {{Y0}}: un cliente que compró antes y vuelve cuenta como nuevo.</li>
 </ul></details>
-<footer>Datos de Salesforce actualizados el {{ACTUALIZADO}} · Uso interno de Inèdit · Confidencial</footer>
+<footer>Datos de Salesforce actualizados el {{ACTUALIZADO}} · Uso interno de Fiery Inèdit · Confidencial</footer>
 </div>
 
