@@ -97,16 +97,17 @@ const EN = {
   'Ventas por comercial': 'Sales by salesperson', 'Otros': 'Other', 'Filtros': 'Filters', 'Ordenar': 'Sort',
   // pipeline
   'Pipeline': 'Pipeline', 'Oportunidades abiertas': 'Open opportunities',
-  'Oportunidades que todavía no están cerradas (ni ganadas ni perdidas), con los filtros de comercial, tipo de cliente, región y país. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.':
-    'Opportunities that are not closed yet (neither won nor lost), with the salesperson, customer type, region and country filters. The weighted value multiplies each opportunity by its probability. Click a stage to see only its opportunities in the list.',
+  'Oportunidades que todavía no están cerradas (ni ganadas ni perdidas) y cuya fecha de cierre prevista no ha pasado, con los filtros de comercial, tipo de cliente, región y país. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.':
+    'Opportunities that are not closed yet (neither won nor lost) and whose expected close date has not passed, with the salesperson, customer type, region and country filters. The weighted value multiplies each opportunity by its probability. Click a stage to see only its opportunities in the list.',
+  'Cierre previsto en los próximos 90 días': 'Expected to close in the next 90 days', 'Próximos 90 días': 'Next 90 days',
   'Pipeline abierto': 'Open pipeline', 'oportunidades': 'opportunities', 'Pipeline ponderado': 'Weighted pipeline', 'Importe × probabilidad': 'Value × probability',
   'Cierre previsto antes de fin de año': 'Expected to close by year end', 'ponderado': 'weighted', 'Con fecha de cierre vencida': 'Past their close date',
   'oportunidades por actualizar': 'opportunities to update', 'Cierre previsto por mes': 'Expected close by month', 'Importe': 'Value', 'Ponderado': 'Weighted',
   'Por etapa': 'By stage', 'Etapa': 'Stage', 'Oportunidades': 'Opportunities', 'Prob. media': 'Avg. prob.', 'Cierre antes de fin de año': 'Closing by year end',
   'Vencidas': 'Overdue', 'Lista de oportunidades': 'Opportunity list', 'Ver todas': 'Show all', 'Ver menos': 'Show fewer', 'Oportunidad': 'Opportunity', 'Prob.': 'Prob.',
   'Cierre previsto': 'Expected close', 'Vencida': 'Overdue', 'Más tarde': 'Later', 'Antes': 'Earlier',
-  'Oportunidades abiertas: todas las oportunidades de Salesforce que no están cerradas, con su importe, probabilidad y fecha de cierre prevista. Las vencidas son las que tienen una fecha de cierre anterior a hoy.':
-    'Open opportunities: every Salesforce opportunity that is not closed, with its value, probability and expected close date. Overdue ones have a close date earlier than today.',
+  'Oportunidades abiertas: oportunidades de Salesforce que no están cerradas, con su importe, probabilidad y fecha de cierre prevista. No se incluyen las que tienen la fecha de cierre prevista ya vencida.':
+    'Open opportunities: Salesforce opportunities that are not closed, with their value, probability and expected close date. Those whose expected close date has already passed are not included.',
   // regions
   'Europa': 'Europe', 'Asia-Pacífico': 'Asia-Pacific', 'Latinoamérica': 'Latin America', 'Norteamérica': 'North America',
   'Oriente Medio y África': 'Middle East & Africa', 'Sin país': 'No country', 'Sin país en la cuenta': 'No country on account',
@@ -283,11 +284,12 @@ const SP = {etapa: '', todas: false};
 function pipeline(){
   if (!OPP.length) return null;
   const hoy = RAW.hoy, finAnio = YS[2] + '-12-31';
-  const o = OPP.filter(r => match(r));
+  const o = OPP.filter(r => match(r) && (!r.cierre || r.cierre >= hoy));
   const pond = r => r.importe * (r.prob == null ? 0 : r.prob / 100);
-  const anio = o.filter(r => r.cierre && r.cierre <= finAnio), venc = o.filter(r => r.cierre && r.cierre < hoy);
+  const d90 = new Date(Date.UTC(+hoy.slice(0, 4), +hoy.slice(5, 7) - 1, +hoy.slice(8, 10) + 90)).toISOString().slice(0, 10);
+  const anio = o.filter(r => r.cierre && r.cierre <= finAnio), prox = o.filter(r => r.cierre && r.cierre <= d90);
   const res = {total: sum(o, r => r.importe), n: o.length, pond: sum(o, pond), anio: sum(anio, r => r.importe), anio_pond: sum(anio, pond),
-    venc: sum(venc, r => r.importe), venc_n: venc.length, rows: o, pondF: pond};
+    prox: sum(prox, r => r.importe), prox_n: prox.length, rows: o, pondF: pond};
   // by stage, in Salesforce stage order
   const st = {};
   o.forEach(r => { const s = st[r.etapa] = st[r.etapa] || {etapa: r.etapa, idx: r.etapaIdx, n: 0, importe: 0, pond: 0, probSum: 0, probN: 0};
@@ -295,16 +297,16 @@ function pipeline(){
   res.etapas = Object.values(st).map(s => Object.assign(s, {prob: s.probN ? s.probSum / s.probN / 100 : null})).sort((x, y) => x.idx - y.idx);
   // by salesperson
   const cm = {};
-  o.forEach(r => { const c = cm[r.comercial] = cm[r.comercial] || {comercial: r.comercial, n: 0, importe: 0, pond: 0, anio: 0, venc: 0};
-    c.n++; c.importe += r.importe; c.pond += pond(r); if (r.cierre && r.cierre <= finAnio) c.anio += r.importe; if (r.cierre && r.cierre < hoy) c.venc++; });
+  o.forEach(r => { const c = cm[r.comercial] = cm[r.comercial] || {comercial: r.comercial, n: 0, importe: 0, pond: 0, anio: 0, prox: 0};
+    c.n++; c.importe += r.importe; c.pond += pond(r); if (r.cierre && r.cierre <= finAnio) c.anio += r.importe; if (r.cierre && r.cierre <= d90) c.prox += r.importe; });
   res.coms = Object.values(cm).sort((x, y) => y.importe - x.importe);
-  // by expected close month: overdue, the next 12 months, later
+  // by expected close month: the next 12 months, then later
   const [hy, hm] = hoy.split('-').map(Number);
   const months = [];
   for (let i = 0; i < 12; i++) { const d = new Date(Date.UTC(hy, hm - 1 + i, 1)); months.push(d.toISOString().slice(0, 7)); }
-  const buckets = [{k: 'venc', label: T('Vencidas'), importe: 0, pond: 0}].concat(months.map(m => ({k: m, label: MESES[LANG][+m.slice(5) - 1] + ' ' + m.slice(2, 4), importe: 0, pond: 0})), [{k: 'later', label: T('Más tarde'), importe: 0, pond: 0}]);
+  const buckets = [].concat(months.map(m => ({k: m, label: MESES[LANG][+m.slice(5) - 1] + ' ' + m.slice(2, 4), importe: 0, pond: 0})), [{k: 'later', label: T('Más tarde'), importe: 0, pond: 0}]);
   const bi = Object.fromEntries(buckets.map((b, i) => [b.k, i]));
-  o.forEach(r => { if (!r.cierre) return; const k = r.cierre < hoy ? 'venc' : (bi[r.cierre.slice(0, 7)] != null ? r.cierre.slice(0, 7) : 'later');
+  o.forEach(r => { if (!r.cierre) return; const k = bi[r.cierre.slice(0, 7)] != null ? r.cierre.slice(0, 7) : 'later';
     const b = buckets[bi[k]]; b.importe += r.importe; b.pond += pond(r); });
   res.meses = buckets;
   return res;
@@ -323,7 +325,7 @@ function drawPipe(el, rows){
     svg.append('text').attr('x', ml - 6).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').text(F.short(t)); });
   rows.forEach((r, i) => {
     const g = svg.append('g');
-    g.append('rect').attr('x', x(r.k)).attr('width', x.bandwidth()).attr('y', y(r.importe)).attr('height', y(0) - y(r.importe)).style('fill', r.k === 'venc' ? 'var(--down)' : 'var(--c1)').style('opacity', r.k === 'venc' ? 0.55 : 1);
+    g.append('rect').attr('x', x(r.k)).attr('width', x.bandwidth()).attr('y', y(r.importe)).attr('height', y(0) - y(r.importe)).style('fill', 'var(--c1)');
     g.append('rect').attr('x', x(r.k) + x.bandwidth() * 0.2).attr('width', x.bandwidth() * 0.6).attr('y', y(r.pond)).attr('height', y(0) - y(r.pond)).style('fill', 'var(--c2)');
     const step = W < 520 ? 2 : 1;
     if (i % step === 0 || i === rows.length - 1) svg.append('text').attr('x', x(r.k) + x.bandwidth() / 2).attr('y', H - mb + 16).attr('text-anchor', 'middle').text(r.label);
@@ -340,14 +342,14 @@ function renderPipeline(){
   rowsInto(document.getElementById('t-etapa'), p.etapas.map(s => ({sel: SP.etapa === s.etapa, onClick: () => { SP.etapa = SP.etapa === s.etapa ? '' : s.etapa; render(); }, cells: [
     [s.etapa, '', s.idx], N(s.n, 'int'), N(s.importe, 'eur'), SH(s.prob), N(s.pond, 'eur')]})));
   rowsInto(document.getElementById('t-pcom'), p.coms.map(c => ({sel: S.comercial === c.comercial, onClick: () => toggle('comercial', c.comercial), cells: [
-    [c.comercial], N(c.n, 'int'), N(c.importe, 'eur'), N(c.pond, 'eur'), N(c.anio, 'eur'), N(c.venc, 'int')]})));
+    [c.comercial], N(c.n, 'int'), N(c.importe, 'eur'), N(c.pond, 'eur'), N(c.prox, 'eur'), N(c.anio, 'eur')]})));
   let list = p.rows.filter(r => !SP.etapa || r.etapa === SP.etapa);
   const total = list.length;
   const tb = document.getElementById('t-opp');
-  const all = list.map(r => { const over = r.cierre && r.cierre < RAW.hoy; return {cells: [
+  const all = list.map(r => { return {cells: [
     [r.nombre, 'oname'], [r.cliente, 'l'], [r.comercial, 'l'], [T(r.tipo), 'l'], [paisName(r.pais, r.code), 'l'], [r.etapa, 'l', r.etapaIdx],
     N(r.importe, 'eur'), [r.prob == null ? '—' : F.share(r.prob / 100), '', r.prob], N(p.pondF(r), 'eur'),
-    [fmtDate(r.cierre) + (over ? ' · ' + T('Vencida') : ''), over ? 'over' : '', r.cierre || null]]}; });
+    [fmtDate(r.cierre), '', r.cierre || null]]}; });
   // default order: largest value first; the 50 first unless "show all"
   const sorted = SORT['t-opp'] ? sortRows('t-opp', all) : all.slice().sort((x, y) => (y.cells[6][2] || 0) - (x.cells[6][2] || 0));
   const shown = SP.todas ? sorted : sorted.slice(0, 50);

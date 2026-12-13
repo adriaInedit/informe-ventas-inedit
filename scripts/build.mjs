@@ -118,7 +118,9 @@ for (const r of recs) {
 const round = a => a.map((x, i) => (i >= 5 ? Math.round(x) : x));
 // open opportunities, one row each: [name, cli, com, pais, tipo, stageIdx, amount, prob, closeDate]
 const STG = idx(); STAGES.forEach(s => STG.get(s));
-const openRows = OPEN.map(r => {
+// overdue opportunities (expected close date already past) are left out
+const HOY = `${NOW.y}-${String(NOW.m).padStart(2, '0')}-${String(NOW.d).padStart(2, '0')}`;
+const openRows = OPEN.filter(r => !r.closeDate || r.closeDate >= HOY).map(r => {
   const [pn, reg, cc] = country(r.country);
   return [r.name, CLI.get(r.account), COM.get(r.owner), PAIS.get(pn + '\u0000' + reg + '\u0000' + cc), TIPO.get(r.type || 'Sin tipo'),
     STG.get(r.stage), Math.round(Number(r.amount) || 0), r.prob == null ? null : Number(r.prob), r.closeDate];
@@ -162,7 +164,7 @@ const html = fill(head)
 fs.mkdirSync(path.join(ROOT, 'dist'), {recursive: true});
 fs.writeFileSync(path.join(ROOT, 'dist/report.html'), html);
 console.log('Tipos de cuenta:', TIPO.list.join(', '));
-console.log(`Abiertas: ${openRows.length} oportunidades; etapas: ${STG.list.join(', ')}`);
+console.log(`Abiertas: ${openRows.length} oportunidades (${OPEN.length - openRows.length} vencidas excluidas); etapas: ${STG.list.join(', ')}`);
 console.log(`OK: ${recs.length} oportunidades, ${RAW.v.length} filas de ventas, ${RAW.c.length} filas de clientes. Corte: ${ph.CORTE} ${NOW.y}.`);
 
 // ---- login page: staticrypt's template with the Fiery Inèdit logo and type
