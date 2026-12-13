@@ -224,20 +224,3 @@ console.log('Tipos de cuenta:', TIPO.list.join(', '));
 console.log(`Abiertas: ${openRows.length} oportunidades (${OPEN.length - openRows.length} vencidas excluidas); etapas: ${STG.list.join(', ')}`);
 console.log(`Últimos 7 días (desde ${DESDE}): ${CAMBIOS.won.length} ventas cerradas, ${CAMBIOS.nuevas ? CAMBIOS.nuevas.length : 'sin datos de'} oportunidades nuevas, ${CAMBIOS.etapas ? CAMBIOS.etapas.length : 'sin datos de'} cambios de etapa.`);
 console.log(`OK: ${recs.length} oportunidades, ${RAW.v.length} filas de ventas, ${RAW.c.length} filas de clientes. Corte: ${ph.CORTE} ${NOW.y}.`);
-
-// ---- login page: staticrypt's template with the Fiery Inèdit logo and type
-const tpl = fs.readFileSync(path.join(ROOT, 'node_modules/staticrypt/lib/password_template.html'), 'utf8');
-const loginCss = [400, 700].map(w => `@font-face{font-family:"Exo 2";font-style:normal;font-weight:${w};src:url(data:font/woff2;base64,${asset(`Exo2-${w}.woff2`)}) format("woff2")}`).join('\n') + `
-.staticrypt-content,.staticrypt-form,.staticrypt-form input{font-family:"Exo 2","Segoe UI",sans-serif!important}
-.staticrypt-form{box-shadow:none!important;border:1px solid rgba(0,37,120,.18);border-radius:16px}
-.staticrypt-logo{display:block;height:44px;width:auto;margin:0 auto 28px}
-.staticrypt-title{color:#002578!important;font-weight:700!important}
-.staticrypt-instructions p{color:#3f3f3f}
-.staticrypt-decrypt-button{border-radius:8px!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;font-size:16px!important}
-.staticrypt-form input[type=password],.staticrypt-form input[type=text]{border-radius:4px}
-.staticrypt-form input:focus-visible{outline:2px solid #0076cb;outline-offset:2px}
-`;
-let login = tpl.replace('</style>', loginCss + '</style>')
-  .replace('<p class="staticrypt-title">', `<img class="staticrypt-logo" src="data:image/png;base64,${asset('fiery-inedit_logo.png')}" alt="Fiery Inèdit">\n<p class="staticrypt-title">`);
-if (!login.includes('staticrypt-logo')) throw new Error('No se pudo añadir el logo a la pantalla de acceso');
-fs.writeFileSync(path.join(ROOT, 'dist/login.html'), login);

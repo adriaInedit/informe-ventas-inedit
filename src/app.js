@@ -18,6 +18,7 @@ const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pai
 // ---------- language ----------
 // Static page text is translated text node by text node (key = the Spanish text, trimmed).
 const EN = {
+  'Cerrar sesión': 'Sign out',
   'Últimos 7 días': 'Last 7 days', 'Novedades de la semana': 'This week’s news',
   'Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región y país.':
     'Closed sales, new opportunities and opportunities that changed stage in Salesforce, with the salesperson, customer type, region and country filters.',
@@ -591,6 +592,7 @@ function setLang(l){
   applyLang(); render();
 }
 document.getElementById('opp-more').addEventListener('click', () => { SP.todas = !SP.todas; render(); });
+document.getElementById('btn-salir').addEventListener('click', () => { try { localStorage.removeItem('informe-acceso'); } catch (e) {} location.reload(); });
 document.getElementById('btn-limpiar').addEventListener('click', () => setF({comercial: '', tipo: '', region: '', pais: ''}));
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 // on touch screens there is no "mouse leave": hide any tooltip when the page scrolls or is touched elsewhere

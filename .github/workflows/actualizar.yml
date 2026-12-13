@@ -36,20 +36,11 @@ jobs:
           OBJETIVOS: ${{ secrets.OBJETIVOS }}
         run: node scripts/build.mjs
 
-      - name: Cifrar con la contraseña
+      - name: Cifrar para cada usuario
         env:
+          USUARIOS: ${{ secrets.USUARIOS }}
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
-        run: |
-          test -n "$PAGE_PASSWORD" || { echo "Falta el secret PAGE_PASSWORD"; exit 1; }
-          npx staticrypt dist/report.html -p "$PAGE_PASSWORD" --short -d site --remember 30 -t dist/login.html \
-            --template-title "Informe de ventas" \
-            --template-instructions "Informe comercial interno de Fiery Inèdit. Introduce la contraseña." \
-            --template-placeholder "Contraseña" --template-button "Entrar" \
-            --template-error "Contraseña incorrecta" --template-remember "Recordarme en este equipo" \
-            --template-color-primary "#002578" --template-color-secondary "#f2f3f4"
-          mv site/report.html site/index.html
-          rm -f dist/report.html
-          printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
+        run: node scripts/encrypt.mjs
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
