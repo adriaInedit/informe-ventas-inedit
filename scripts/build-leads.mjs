@@ -51,7 +51,7 @@ async function sfQuery(sf, variants, label){
       out.push(...j.records);
       url = j.nextRecordsUrl ? sf.base + j.nextRecordsUrl : null;
     }
-    if (ok) { if (soql !== variants[0]) console.log(`Aviso (${label}): se ha usado una consulta reducida.`); return out; }
+    if (ok) { if (soql !== variants[0] && label !== 'leads' && label !== 'oportunidades') console.log(`Aviso (${label}): se ha usado una consulta reducida.`); return out; }
   }
   throw new Error(`Consulta a Salesforce fallida (${label}): ` + lastErr);
 }
@@ -61,15 +61,21 @@ async function sfData(){
   const sf = await sfLogin();
   const base = 'Id, Company, Owner.Name, Status, LeadSource, CreatedDate, IsConverted, ConvertedDate, ConvertedOpportunityId';
   const where = `WHERE CreatedDate >= ${YEARS[0]}-01-01T00:00:00Z`;
+  // optional fields go from most to least; Exhibition__c is Inèdit's custom "trade show" text field
+  const full = ['Owner.Type', 'CountryCode', 'Country', 'LastActivityDate', 'IsUnreadByOwner', 'Rating', 'Exhibition__c'];
+  const drop = (...f) => full.filter(x => !f.includes(x)).join(', ');
   const leads = await sfQuery(sf, [
-    `SELECT ${base}, Owner.Type, CountryCode, Country, LastActivityDate, IsUnreadByOwner, Rating FROM Lead ${where}`,
-    `SELECT ${base}, Owner.Type, Country, LastActivityDate, IsUnreadByOwner, Rating FROM Lead ${where}`,
+    `SELECT ${base}, ${drop()} FROM Lead ${where}`,
+    `SELECT ${base}, ${drop('CountryCode')} FROM Lead ${where}`,
+    `SELECT ${base}, ${drop('Exhibition__c')} FROM Lead ${where}`,
+    `SELECT ${base}, ${drop('CountryCode', 'Exhibition__c')} FROM Lead ${where}`,
     `SELECT ${base}, Country, LastActivityDate, Rating FROM Lead ${where}`,
     `SELECT ${base}, Country FROM Lead ${where}`,
   ], 'leads');
   let statuses = [];
   try {
-    statuses = await sfQuery(sf, ['SELECT ApiName, MasterLabel, SortOrder, IsConverted FROM LeadStatus ORDER BY SortOrder',
+    statuses = await sfQuery(sf, ['SELECT ApiName, MasterLabel, SortOrder, IsConverted, IsDefault FROM LeadStatus ORDER BY SortOrder',
+      'SELECT ApiName, MasterLabel, SortOrder, IsConverted FROM LeadStatus ORDER BY SortOrder',
       'SELECT MasterLabel, SortOrder, IsConverted FROM LeadStatus ORDER BY SortOrder'], 'estados');
   } catch (e) { console.log('Aviso: no se pudo leer el orden de los estados (LeadStatus).'); }
   // first Salesforce campaign each lead was added to
@@ -111,12 +117,19 @@ const SF = arg('--sample') ? JSON.parse(fs.readFileSync(arg('--sample'), 'utf8')
 if (!SF.leads.length) throw new Error(`Salesforce no ha devuelto leads desde ${YEARS[0]}; no publico un informe vacío.`);
 
 const idx = () => { const m = new Map(), list = []; return {list, get(k){ if (!m.has(k)) { m.set(k, list.length); list.push(k); } return m.get(k); }}; };
-const COM = idx(), PAIS = idx(), SRC = idx(), ST = idx(), RAT = idx(), CAMP = idx(), COLA = [];
+const COM = idx(), PAIS = idx(), SRC = idx(), ST = idx(), RAT = idx(), CAMP = idx(), FERIA = idx(), COLA = [];
+// trade show (free text): same name whatever the spacing or capitals; shown as first written
+const feriaKey = {};
+const feria = v => { const t = String(v || '').replace(/\s+/g, ' ').trim(); if (!t || t === '-') return -1;
+  const k = t.toUpperCase(); if (!(k in feriaKey)) feriaKey[k] = FERIA.get(t); return feriaKey[k]; };
 
 // statuses in Salesforce order; Lead.Status holds the API name, shown with its label
 const label = {};
 SF.statuses.forEach(s => { label[s.ApiName || s.MasterLabel] = s.MasterLabel; ST.get(s.MasterLabel); });
 const convStatus = new Set(SF.statuses.filter(s => s.IsConverted).map(s => s.MasterLabel));
+// the default status is where every new lead starts (at Inèdit it is "Unqualified" = not yet qualified), so it always counts as open
+const defStatus = new Set(SF.statuses.filter(s => s.IsDefault).map(s => s.MasterLabel));
+const isClosed = st => !defStatus.has(st) && CLOSED.test(st);
 // leads that are neither converted nor still being worked: Salesforce has no flag for this, so it goes by the status name
 const CLOSED = /unqualif|disqualif|not convert|no convert|closed|cerrad|descart|perdid|\blost\b|junk|spam|rechaz|reject|no interes|not interest|dead|archiv|duplica|invalid|no v[aá]lid/i;
 
@@ -128,7 +141,7 @@ const OPP = [], oppIdx = {};
 
 const rows = SF.leads.map(r => {
   const st = label[r.Status] || r.Status || 'Sin estado';
-  const clase = r.IsConverted ? 'c' : convStatus.has(st) ? 'c' : CLOSED.test(st) ? 'd' : 'a';
+  const clase = r.IsConverted ? 'c' : convStatus.has(st) ? 'c' : isClosed(st) ? 'd' : 'a';
   const owner = r.Owner?.Name || 'Sin propietario', oi = COM.get(owner);
   COLA[oi] = COLA[oi] || r.Owner?.Type === 'Queue';
   const [pn, reg, cc] = country(r.CountryCode, r.Country);
@@ -136,18 +149,18 @@ const rows = SF.leads.map(r => {
   return [r.Id, /^\[?not provided\]?$/i.test(company) ? '' : company, oi, PAIS.get(pn + '\u0000' + reg + '\u0000' + cc), SRC.get(r.LeadSource || 'Sin origen'),
     ST.get(st), clase, madridDate(r.CreatedDate), r.ConvertedDate || '', r.LastActivityDate || '',
     r.IsUnreadByOwner == null ? null : (r.IsUnreadByOwner ? 1 : 0), r.Rating ? RAT.get(r.Rating) : -1,
-    camp1[r.Id] ? CAMP.get(camp1[r.Id]) : -1, r.ConvertedOpportunityId && oppIdx[r.ConvertedOpportunityId] != null ? oppIdx[r.ConvertedOpportunityId] : -1];
+    camp1[r.Id] ? CAMP.get(camp1[r.Id]) : -1, r.ConvertedOpportunityId && oppIdx[r.ConvertedOpportunityId] != null ? oppIdx[r.ConvertedOpportunityId] : -1, feria(r.Exhibition__c)];
 });
 // class of each status, for the status table: the most common class among its leads
 const stc = ST.list.map((s, i) => { const n = {a: 0, c: 0, d: 0}; rows.forEach(r => { if (r[5] === i) n[r[6]]++; });
-  return convStatus.has(s) ? 'c' : n.c > n.a && n.c > n.d ? 'c' : CLOSED.test(s) ? 'd' : 'a'; });
+  return convStatus.has(s) ? 'c' : n.c > n.a && n.c > n.d ? 'c' : isClosed(s) ? 'd' : 'a'; });
 
 const has = f => SF.leads.some(r => r[f] !== undefined);
 const RAW = {
   years: YEARS, hoy: HOY, desde: DESDE, mesActual: NOW.m, sf: SF.sf || '',
-  com: COM.list, cola: COM.list.map((c, i) => !!COLA[i]), pais: PAIS.list.map(k => k.split('\u0000')), src: SRC.list, st: ST.list, stc, rat: RAT.list, camp: CAMP.list, opp: SF.opps ? OPP : null,
+  com: COM.list, cola: COM.list.map((c, i) => !!COLA[i]), pais: PAIS.list.map(k => k.split('\u0000')), src: SRC.list, feria: FERIA.list, st: ST.list, stc, rat: RAT.list, camp: CAMP.list, opp: SF.opps ? OPP : null,
   // which optional fields Salesforce returned, so the page can hide what it doesn't have
-  campos: {act: has('LastActivityDate'), leido: has('IsUnreadByOwner'), cola: SF.leads.some(r => r.Owner && r.Owner.Type !== undefined), rating: has('Rating'), camp: !!SF.campaigns},
+  campos: {act: has('LastActivityDate'), leido: has('IsUnreadByOwner'), cola: SF.leads.some(r => r.Owner && r.Owner.Type !== undefined), rating: has('Rating'), camp: !!SF.campaigns, feria: has('Exhibition__c')},
   L: rows,
 };
 

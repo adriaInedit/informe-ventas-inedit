@@ -10,10 +10,11 @@ const L = RAW.L.map(r => {
   const p = RAW.pais[r[3]], o = RAW.opp && r[13] >= 0 ? RAW.opp[r[13]] : null;
   return {id: r[0], empresa: r[1], comercial: RAW.com[r[2]], cola: !!RAW.cola[r[2]], pais: p[0], region: p[1], code: p[2], origen: RAW.src[r[4]],
     estado: RAW.st[r[5]], estIdx: r[5], clase: r[6], creado: r[7], y: YS.indexOf(+r[7].slice(0, 4)), mes: +r[7].slice(5, 7), ytd: r[7].slice(5) <= MD,
-    conv: r[8] || '', act: r[9] || '', unread: r[10], rating: r[11] >= 0 ? RAW.rat[r[11]] : '', camp: r[12] >= 0 ? RAW.camp[r[12]] : '',
+    conv: r[8] || '', act: r[9] || '', unread: r[10], rating: r[11] >= 0 ? RAW.rat[r[11]] : '', camp: r[12] >= 0 ? RAW.camp[r[12]] : '', feria: RAW.feria && r[14] >= 0 ? RAW.feria[r[14]] : '',
     opp: o ? {etapa: o[0], est: o[1], importe: o[2], cierre: o[3]} : null};
 }).filter(r => r.y >= 0);
-const HAS = k => (k === 'opp' ? !!RAW.opp : !!(RAW.campos && RAW.campos[k]));
+const HASD = (RAW.stc || []).includes('d') || L.some(r => r.clase === 'd');   // at Inèdit no status means "closed without converting"
+const HAS = k => (k === 'opp' ? !!RAW.opp : k === 'desc' ? HASD : !!(RAW.campos && RAW.campos[k]));
 
 // ---------- language ----------
 // Static page text is translated text node by text node (key = the Spanish text, trimmed).
@@ -96,8 +97,13 @@ const EN = {
     'Privacy: this report opens with the link, without a password. That is why it does not include contacts’ names, emails or phone numbers: only the company. Each company links to the lead in Salesforce, which requires signing in. Share the link only with Inèdit people.',
   'Mismo periodo: del 1 de enero al {{CORTE}} de cada año, para comparar {{Y2}} con años anteriores de forma justa.':
     'Same period: 1 January to {{CORTE_EN}} of each year, so {{Y2}} is compared fairly with earlier years.',
-  'Situación de cada lead: convertido si se ha convertido en Salesforce; descartado si su estado indica que se ha cerrado sin convertir (por ejemplo «Closed - Not Converted» o «Unqualified»); abierto en el resto de casos. La tabla de estados muestra cómo cuenta cada estado.':
-    'Where each lead stands: converted if it has been converted in Salesforce; disqualified if its status shows it was closed without converting (for example "Closed - Not Converted" or "Unqualified"); open otherwise. The status table shows how each status counts.',
+  'Situación de cada lead: convertido si se ha convertido en Salesforce; descartado si su estado indica que se ha cerrado sin convertir (por ejemplo «Closed - Not Converted»); abierto en el resto de casos, incluido el estado con el que empiezan los leads nuevos («Unqualified» en el Salesforce de Inèdit, que significa «todavía sin calificar»). La tabla de estados muestra cómo cuenta cada estado.':
+    'Where each lead stands: converted if it has been converted in Salesforce; disqualified if its status shows it was closed without converting (for example "Closed - Not Converted"); open otherwise, including the status new leads start with ("Unqualified" in Inèdit\'s Salesforce, meaning "not yet qualified"). The status table shows how each status counts.',
+  'Ferias: campo «Exhibition» del lead, agrupando el mismo nombre aunque esté escrito con otras mayúsculas o espacios. Campañas: primera campaña de Salesforce a la que se añadió el lead.':
+    'Trade shows: the lead\'s "Exhibition" field, grouping the same name even if written with different capitals or spaces. Campaigns: the first Salesforce campaign the lead was added to.',
+  'Ferias': 'Trade shows', 'Feria': 'Trade show', 'Campo «Exhibition» del lead en Salesforce, con todos los filtros aplicados.': 'The lead\'s "Exhibition" field in Salesforce, with all filters applied.',
+  'Ningún lead de ferias con estos filtros.': 'No trade-show leads with these filters.',
+  'Venta cerrada': 'Sale closed', 'Ninguna venta ganada desde leads en estos días con estos filtros.': 'No sales won from leads in these days with these filters.',
   'Tasa de conversión: leads convertidos dividido entre los leads creados en el mismo periodo. Los leads de {{Y2}} han tenido menos tiempo para convertirse que los de años anteriores.':
     'Conversion rate: converted leads divided by the leads created in the same period. {{Y2}} leads have had less time to convert than those from earlier years.',
   'Propietario: propietario actual del lead (un comercial o una cola). Origen: campo Lead Source. País: país del lead, con las variantes unificadas igual que en el informe de ventas.':
@@ -348,6 +354,7 @@ function renderCambios(){
   rowsInto(document.getElementById('t-cnew'), n.map(r => ({cells: [D(r.creado), empresaCell(r), ownerCell(r), [paisName(r.pais, r.code), 'l'], [T(r.origen), 'l'], estadoCell(r)]})).sort(byDesc(0)));
   rowsInto(document.getElementById('t-cconv'), c.map(r => ({cells: [D(r.conv), empresaCell(r), ownerCell(r), [T(r.origen), 'l'], [r.opp ? r.opp.etapa : '—', 'l'], r.opp ? N(r.opp.importe, 'eur') : ['—', '', null]]})).sort(byDesc(0)));
   document.getElementById('cam-won-card').hidden = !RAW.opp;
+  if (RAW.opp) rowsInto(document.getElementById('t-cwon'), w.map(r => ({cells: [D(r.opp.cierre), empresaCell(r), ownerCell(r), [T(r.origen), 'l'], D(r.creado), N(r.opp.importe, 'eur')]})).sort(byDesc(0)));
   return {nuevos: n.length, nuevos_sin: HAS('act') ? n.filter(r => !r.act).length : null, conv: c.length, conv_imp: RAW.opp ? sum(c, r => r.opp ? r.opp.importe : 0) : null,
     won: RAW.opp ? sum(w, r => r.opp.importe) : null, won_n: RAW.opp ? w.length : null};
 }
@@ -400,7 +407,7 @@ function render(){
   renderAbiertos(ab);
   drawAnual(document.getElementById('ch-anual'), res);
   drawMensual(document.getElementById('ch-mensual'));
-  rowsInto(document.getElementById('t-anio'), res.map(r => ({cells: [[String(YS[r.anio]), '', r.anio], N(r.n, 'int'), N(r.conv, 'int'), SH(r.tasa), N(r.desc, 'int'), N(r.ab, 'int'),
+  rowsInto(document.getElementById('t-anio'), res.map(r => ({cells: [[String(YS[r.anio]), '', r.anio], N(r.n, 'int'), N(r.conv, 'int'), SH(r.tasa), ...(HASD ? [N(r.desc, 'int')] : []), N(r.ab, 'int'),
     RAW.opp ? N(r.won, 'eur') : ['—', '', null], RAW.opp ? N(r.won_n, 'int') : ['—', '', null]]})));
   hbars(document.getElementById('ch-src'), ps, 'origen', r => T(r.origen), T('Leads por origen'), S.origen, v => toggle('origen', v));
   rowsInto(document.getElementById('t-src'), ps.map(r => ({sel: S.origen === r.origen, onClick: () => toggle('origen', r.origen), cells: [
@@ -410,6 +417,12 @@ function render(){
   if (!campCard.hidden) {
     const pcamp = group('camp', null, L.filter(r => r.camp && match(r))).sort((a, b) => b.n - a.n);
     rowsInto(document.getElementById('t-camp'), pcamp.map(r => ({cells: [[r.camp, 'l'], N(r.n, 'int'), N(r.c, 'int'), SH(r.tasa), RAW.opp ? N(r.won, 'eur') : ['—', '', null], D(r.ultimo)]})));
+  }
+  const feriaCard = document.getElementById('feria-card');
+  feriaCard.hidden = !HAS('feria') || !(RAW.feria || []).length;
+  if (!feriaCard.hidden) {
+    const pf = group('feria', null, L.filter(r => r.feria && match(r))).sort((a, b) => b.n - a.n);
+    rowsInto(document.getElementById('t-feria'), pf.map(r => ({cells: [[r.feria, 'l'], N(r.n, 'int'), N(r.c, 'int'), SH(r.tasa), RAW.opp ? N(r.won, 'eur') : ['—', '', null], D(r.ultimo)]})));
   }
   // status, in Salesforce order
   const est = RAW.st.map((s, i) => ({estado: s, i, v0: 0, v1: 0, v2: 0}));
@@ -434,6 +447,7 @@ function setLang(l){
   applyLang(); render();
 }
 // cards that depend on a Salesforce field this org doesn't return are hidden
+if (!HASD) document.getElementById('th-desc').remove();
 document.querySelectorAll('[data-campo]').forEach(el => { if (el.tagName !== 'TH' && !HAS(el.dataset.campo)) el.hidden = true; });
 if (!HAS('act')) document.getElementById('kpi-ab-d').hidden = true;
 document.getElementById('ab-more').addEventListener('click', () => { AB.todos = !AB.todos; render(); });

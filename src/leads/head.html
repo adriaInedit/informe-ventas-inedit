@@ -58,6 +58,7 @@ a.sf:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 </section>
 <div class="card tw mt"><h3>Leads nuevos</h3><div class="scroll"><table class="lead-table"><thead><tr><th>Creado</th><th class="l">Empresa</th><th class="l">Propietario</th><th class="l">País</th><th class="l">Origen</th><th class="l">Estado</th></tr></thead><tbody id="t-cnew" data-empty="Ningún lead nuevo en estos días con estos filtros."></tbody></table></div></div>
 <div class="card tw mt"><h3>Leads convertidos</h3><div class="scroll"><table class="lead-table"><thead><tr><th>Convertido</th><th class="l">Empresa</th><th class="l">Propietario</th><th class="l">Origen</th><th class="l">Etapa de la oportunidad</th><th>Importe</th></tr></thead><tbody id="t-cconv" data-empty="Ningún lead convertido en estos días con estos filtros."></tbody></table></div></div>
+<div class="card tw mt" data-campo="opp"><h3>Ventas ganadas que vienen de un lead</h3><div class="scroll"><table class="lead-table"><thead><tr><th>Venta cerrada</th><th class="l">Empresa</th><th class="l">Propietario</th><th class="l">Origen</th><th>Lead creado</th><th>Importe</th></tr></thead><tbody id="t-cwon" data-empty="Ninguna venta ganada desde leads en estos días con estos filtros."></tbody></table></div></div>
 </div>
 </div>
 
@@ -82,7 +83,7 @@ a.sf:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 <div class="card"><h3>Leads por año</h3><div class="chart" id="ch-anual"></div></div>
 <div class="card"><h3>Leads por mes</h3><div class="chart" id="ch-mensual"></div></div>
 </div>
-<div class="card tw mt"><h3>Qué ha pasado con los leads de cada año</h3><table><thead><tr><th>Año</th><th>Leads</th><th>Convertidos</th><th>Tasa de conversión</th><th>Descartados</th><th>Siguen abiertos</th><th data-campo="opp">Ventas ganadas</th><th data-campo="opp">Operaciones ganadas</th></tr></thead><tbody id="t-anio"></tbody></table></div>
+<div class="card tw mt"><h3>Qué ha pasado con los leads de cada año</h3><table><thead><tr><th>Año</th><th>Leads</th><th>Convertidos</th><th>Tasa de conversión</th><th id="th-desc">Descartados</th><th>Siguen abiertos</th><th data-campo="opp">Ventas ganadas</th><th data-campo="opp">Operaciones ganadas</th></tr></thead><tbody id="t-anio"></tbody></table></div>
 </div>
 
 <section class="sec" data-sec="src"><span class="eyebrow">Marketing</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-src"><span>Origen de los leads</span><i class="chev" aria-hidden="true"></i></button></h2></section>
@@ -91,6 +92,7 @@ a.sf:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 <div class="card"><h3>Leads por origen</h3><div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div><div class="chart" id="ch-src"></div></div>
 <div class="card tw mt"><h3>Resumen por origen</h3><table><thead><tr><th>Origen</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y2S}}/{{Y1S}}</th><th>Tasa de conversión</th><th data-campo="opp">Ventas ganadas</th></tr></thead><tbody id="t-src"></tbody></table></div>
 <div class="card tw mt" id="camp-card"><h3>Campañas</h3><p class="note">Primera campaña de Salesforce a la que se añadió cada lead, con todos los filtros aplicados.</p><div class="scroll"><table><thead><tr><th>Campaña</th><th>Leads</th><th>Convertidos</th><th>Tasa de conversión</th><th data-campo="opp">Ventas ganadas</th><th>Último lead</th></tr></thead><tbody id="t-camp" data-empty="Ningún lead en campañas con estos filtros."></tbody></table></div></div>
+<div class="card tw mt" id="feria-card"><h3>Ferias</h3><p class="note">Campo «Exhibition» del lead en Salesforce, con todos los filtros aplicados.</p><div class="scroll"><table><thead><tr><th class="l">Feria</th><th>Leads</th><th>Convertidos</th><th>Tasa de conversión</th><th data-campo="opp">Ventas ganadas</th><th>Último lead</th></tr></thead><tbody id="t-feria" data-empty="Ningún lead de ferias con estos filtros."></tbody></table></div></div>
 </div>
 
 <section class="sec" data-sec="est"><span class="eyebrow">Embudo</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-est"><span>Estado de los leads</span><i class="chev" aria-hidden="true"></i></button></h2></section>
@@ -134,8 +136,9 @@ a.sf:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 <li>Fuente: Salesforce, leads creados entre el 1 de enero de {{Y0}} y hoy, de todos los propietarios y países. Se actualiza automáticamente desde Salesforce cada hora, junto con el informe de ventas.</li>
 <li>Privacidad: este informe se abre con el enlace, sin contraseña. Por eso no incluye el nombre, el email ni el teléfono de los contactos: solo la empresa. Cada empresa enlaza al lead en Salesforce, donde hace falta iniciar sesión. Comparte el enlace solo con personas de Inèdit.</li>
 <li>Mismo periodo: del 1 de enero al {{CORTE}} de cada año, para comparar {{Y2}} con años anteriores de forma justa.</li>
-<li>Situación de cada lead: convertido si se ha convertido en Salesforce; descartado si su estado indica que se ha cerrado sin convertir (por ejemplo «Closed - Not Converted» o «Unqualified»); abierto en el resto de casos. La tabla de estados muestra cómo cuenta cada estado.</li>
+<li>Situación de cada lead: convertido si se ha convertido en Salesforce; descartado si su estado indica que se ha cerrado sin convertir (por ejemplo «Closed - Not Converted»); abierto en el resto de casos, incluido el estado con el que empiezan los leads nuevos («Unqualified» en el Salesforce de Inèdit, que significa «todavía sin calificar»). La tabla de estados muestra cómo cuenta cada estado.</li>
 <li>Tasa de conversión: leads convertidos dividido entre los leads creados en el mismo periodo. Los leads de {{Y2}} han tenido menos tiempo para convertirse que los de años anteriores.</li>
+<li>Ferias: campo «Exhibition» del lead, agrupando el mismo nombre aunque esté escrito con otras mayúsculas o espacios. Campañas: primera campaña de Salesforce a la que se añadió el lead.</li>
 <li>Propietario: propietario actual del lead (un comercial o una cola). Origen: campo Lead Source. País: país del lead, con las variantes unificadas igual que en el informe de ventas.</li>
 <li>Días sin actividad: desde la última tarea o evento registrado en el lead o, si no hay ninguno, desde que se creó. Un lead que se trabaja sin registrar actividades en Salesforce aparece aquí como sin actividad.</li>
 <li>Ventas ganadas: importe de las oportunidades ganadas que se crearon al convertir un lead, en euros tal como figuran en Salesforce. Cuentan en el año en que se creó el lead.</li>
