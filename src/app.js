@@ -1,23 +1,138 @@
 // RAW is injected by scripts/build.mjs:
-// {years:[y0,y1,y2], com:[...], pais:[[name, region]...], cli:[...],
+// {years:[y0,y1,y2], com:[...], pais:[[name, region, iso2]...], cli:[...],
 //  v:[[com, pais, yearIdx, month, amount, ops, amountYtd, opsYtd]...],
-//  c:[[cli, com, pais, yearIdx, amount, amountYtd]...]}
+//  c:[[cli, com, pais, yearIdx, amount, amountYtd]...], obj: {...} | null}
+// This file goes through the same {{placeholder}} substitution as head.html.
 const YS = RAW.years, NY = [0, 1, 2];
 const COLS = ['var(--c0)', 'var(--c1)', 'var(--c2)'];
 const V = RAW.v.map(r => ({comercial: RAW.com[r[0]], pais: RAW.pais[r[1]][0], region: RAW.pais[r[1]][1], code: RAW.pais[r[1]][2], y: r[2], mes: r[3], importe: r[4], operaciones: r[5], ytd: r[6], ops_ytd: r[7]}));
-const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pais: RAW.pais[r[2]][0], region: RAW.pais[r[2]][1], y: r[3], importe: r[4], ytd: r[5]}));
+const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pais: RAW.pais[r[2]][0], region: RAW.pais[r[2]][1], code: RAW.pais[r[2]][2], y: r[3], importe: r[4], ytd: r[5]}));
 
-const L = d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency: ['', ' €']});
-const n0 = L.format(',.0f'), n1 = L.format(',.1f'), n2 = L.format(',.2f');
-const F = {
-  eur: v => n0(v) + ' €',
-  short: v => Math.abs(v) >= 1e6 ? n2(v / 1e6) + ' M€' : Math.abs(v) >= 1e3 ? n0(v / 1e3) + ' k€' : n0(v) + ' €',
-  pct: v => (v > 0 ? '+' : '') + n1(v * 100) + ' %',
-  share: v => n1(v * 100) + ' %',
-  int: v => n0(v),
-  diffint: v => (v > 0 ? '+' : '') + n0(v),
-  pp: v => (v > 0 ? '+' : '') + n1(v * 100) + ' p.p.'
+// ---------- language ----------
+// Static page text is translated text node by text node (key = the Spanish text, trimmed).
+const EN = {
+  'Actualizado el {{ACTUALIZADO}}': 'Updated {{ACTUALIZADO_EN}}',
+  'Informe comercial · Uso interno': 'Sales report · Internal use',
+  'Evolución de las ventas {{Y0}}–{{Y2}}': 'Sales performance {{Y0}}–{{Y2}}',
+  'En {{Y2}} se llevan': 'So far in {{Y2}}, won sales total',
+  'en ventas ganadas (hasta el {{CORTE}}):': '(up to {{CORTE_EN}}):',
+  'frente al mismo periodo de {{Y1}} y': 'versus the same period of {{Y1}} and',
+  'frente al de {{Y0}}. El comercial que más sube en importe es': 'versus {{Y0}}. The salesperson growing most in value is',
+  'y el país,': 'and the country,',
+  'Comercial': 'Salesperson', 'Región': 'Region', 'País': 'Country',
+  'Quitar filtros': 'Clear filters',
+  'Haz clic en un comercial, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo. Haz clic en la cabecera de una columna para ordenar la tabla.':
+    'Click a salesperson, region or country (in the charts or tables) to filter the whole report. Click again to remove it. Click a column header to sort a table.',
+  'Ventas ganadas {{Y2}} (hasta {{CORTE_C}})': 'Won sales {{Y2}} (to {{CORTE_C_EN}})',
+  'vs mismo periodo {{Y1}}': 'vs same period {{Y1}}',
+  'Ventas ganadas {{Y1}}': 'Won sales {{Y1}}', 'Ventas ganadas {{Y0}}': 'Won sales {{Y0}}',
+  'vs {{Y0}}': 'vs {{Y0}}', 'Año base': 'Base year',
+  'Operaciones ganadas {{Y2}}': 'Deals won {{Y2}}', 'Ticket medio {{Y2}}': 'Average deal {{Y2}}',
+  'Clientes con compra {{Y2}}': 'Customers buying in {{Y2}}', 'Países con venta {{Y2}}': 'Countries with sales {{Y2}}',
+  'Objetivos {{OBJ_ANIO}}': 'Targets {{OBJ_ANIO}}', 'Estado de los objetivos': 'Target status',
+  'Ventas ganadas de {{OBJ_ANIO}} frente a la previsión por comercial y mercado. La marca roja indica dónde habría que estar hoy si las ventas se repartieran por igual a lo largo del año ({{RITMO}} del año transcurrido). Haz clic en un comercial para ver solo sus mercados.':
+    'Won sales in {{OBJ_ANIO}} against the forecast by salesperson and market. The red mark shows where we should be today if sales were spread evenly over the year ({{RITMO}} of the year elapsed). Click a salesperson to see only their markets.',
+  'Los objetivos están definidos por comercial y mercado, así que este bloque no aplica el filtro de región o país.':
+    'Targets are set by salesperson and market, so this block does not apply the region or country filter.',
+  'Objetivo {{OBJ_ANIO}}': 'Target {{OBJ_ANIO}}', 'Vendido en {{OBJ_ANIO}}': 'Sold in {{OBJ_ANIO}}',
+  'del objetivo': 'of target', 'Falta para el objetivo': 'Left to target', 'Hasta el 31 de diciembre': 'Until 31 December',
+  'Frente al ritmo esperado ({{RITMO}})': 'Versus expected pace ({{RITMO}})', 'Diferencia en puntos de cumplimiento': 'Difference in percentage points',
+  'Por comercial': 'By salesperson', 'Vendido': 'Sold', 'Ritmo esperado hoy': 'Expected pace today', 'Por mercado': 'By market',
+  'Mercado': 'Market', 'Objetivo': 'Target', 'Cumplimiento': 'Achievement', 'Falta': 'Left', 'Estado': 'Status',
+  'Ventas': 'Sales', 'Año a año y mes a mes': 'Year by year and month by month',
+  'Importe de oportunidades ganadas (Closed Won) por fecha de cierre, con los filtros aplicados. {{Y2}} llega hasta el {{CORTE}}.':
+    'Value of won opportunities (Closed Won) by close date, with the filters applied. {{Y2}} runs up to {{CORTE_EN}}.',
+  'Ventas por año': 'Sales by year', 'Ventas por mes': 'Sales by month',
+  'Equipo comercial': 'Sales team', 'Comerciales': 'Salespeople',
+  'Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).':
+    'Sales by opportunity owner, with the region and country filters. Click a salesperson to see only their sales. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).',
+  'Ventas por comercial y año': 'Sales by salesperson and year',
+  'Var. {{Y1S}}/{{Y0S}}': 'Change {{Y1S}}/{{Y0S}}', 'Var. {{Y2S}}/{{Y1S}} (mismo periodo)': 'Change {{Y2S}}/{{Y1S}} (same period)',
+  'Var. {{Y2S}}/{{Y1S}}': 'Change {{Y2S}}/{{Y1S}}',
+  'Cuota {{Y2}}': 'Share {{Y2}}', 'Operaciones {{Y2}}': 'Deals {{Y2}}',
+  'Mercados': 'Markets', 'Regiones y países': 'Regions and countries',
+  'País de facturación de la cuenta, con el filtro de comercial. Haz clic en una región o un país para filtrar. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).':
+    "Account billing country, with the salesperson filter. Click a region or country to filter. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).",
+  'Ventas por región': 'Sales by region', 'Resumen por región': 'Summary by region',
+  'Cartera': 'Customer base', 'Clientes': 'Customers',
+  'Con todos los filtros aplicados. Nuevos: cuentas que compran por primera vez desde {{Y0}}. Perdidos: cuentas que compraron el año anterior y no este (con lo que facturaron ese año anterior).':
+    'With all filters applied. New: accounts buying for the first time since {{Y0}}. Lost: accounts that bought the previous year but not this one (with what they spent that previous year).',
+  'Captación y retención': 'Acquisition and retention', 'Año': 'Year', 'Clientes nuevos': 'New customers', 'Ventas a nuevos': 'Sales to new',
+  'Peso de nuevos': 'Share from new', 'Recurrentes': 'Returning', 'Ventas a recurrentes': 'Sales to returning', 'Perdidos': 'Lost',
+  'Ventas perdidas (año anterior)': 'Lost sales (previous year)',
+  'Top 15 clientes {{Y0}}–{{Y2}}': 'Top 15 customers {{Y0}}–{{Y2}}', 'Cliente': 'Customer',
+  'Cómo se han calculado estos datos': 'How these figures are calculated',
+  'Fuente: Salesforce, oportunidades ganadas (IsWon) con fecha de cierre entre el 1 de enero de {{Y0}} y el 31 de diciembre de {{Y2}}, de todos los comerciales y países. Se actualiza automáticamente desde Salesforce.':
+    'Source: Salesforce, won opportunities (IsWon) with a close date between 1 January {{Y0}} and 31 December {{Y2}}, for all salespeople and countries. Updated automatically from Salesforce.',
+  'Mismo periodo: del 1 de enero al {{CORTE}} de cada año, para comparar {{Y2}} con años anteriores de forma justa. Los clientes nuevos y perdidos comparan años completos.':
+    'Same period: 1 January to {{CORTE_EN}} of each year, so {{Y2}} is compared fairly with earlier years. New and lost customers compare full years.',
+  'Filtros: el filtro de comercial afecta a todo menos al gráfico y la tabla de comerciales, que muestran a todos (con el elegido resaltado). Lo mismo ocurre con región y país en sus propias tablas.':
+    'Filters: the salesperson filter applies to everything except the salesperson chart and table, which show everyone (with the selected one highlighted). The same goes for region and country in their own tables.',
+  'Comercial: propietario actual de la oportunidad.': 'Salesperson: current owner of the opportunity.',
+  'País: país de facturación de la cuenta, con las variantes unificadas (por ejemplo España, ESPAÑA y Spain como España).':
+    'Country: account billing country, with variants merged (for example España, ESPAÑA and Spain as Spain).',
+  'Importes en euros tal como figuran en Salesforce, redondeados al euro. Las oportunidades con importe 0 € o negativo (abonos) cuentan en las ventas por comercial y país, pero no en las de clientes.':
+    'Amounts in euros as recorded in Salesforce, rounded to the euro. Opportunities of 0 € or negative (credit notes) count in sales by salesperson and country, but not in customer figures.',
+  'Objetivos: previsión de ventas {{OBJ_ANIO}} por comercial y mercado. Cada venta cuenta para el mercado del comercial que la cierra; si ese comercial no tiene objetivo en ese país, cuenta en su línea «Otros». Las ventas de comerciales sin objetivo se indican aparte.':
+    'Targets: {{OBJ_ANIO}} sales forecast by salesperson and market. Each sale counts towards the market of the salesperson who closes it; if that salesperson has no target for that country, it counts in their "Other" line. Sales by salespeople without a target are shown separately.',
+  'Clientes nuevos y perdidos solo miran desde {{Y0}}: un cliente que compró antes y vuelve cuenta como nuevo.':
+    'New and lost customers only look back to {{Y0}}: a customer who bought before and comes back counts as new.',
+  'Datos de Salesforce actualizados el {{ACTUALIZADO}} · Uso interno de Fiery Inèdit · Confidencial':
+    'Salesforce data updated {{ACTUALIZADO_EN}} · Fiery Inèdit internal use · Confidential',
+  // dynamic strings
+  'Todos los comerciales': 'All salespeople', 'Todas las regiones': 'All regions', 'Todos los países': 'All countries',
+  'Mostrando solo: ': 'Showing only: ', 'Mostrando todos los comerciales, regiones y países.': 'Showing all salespeople, regions and countries.',
+  'Sin ventas con estos filtros.': 'No sales with these filters.', 'Clic para filtrar': 'Click to filter', 'operaciones': 'deals',
+  'Todos los comerciales con objetivo': 'All salespeople with a target', '(sin objetivo)': '(no target)', 'de': 'of',
+  'Conseguido': 'Achieved', 'En línea': 'On track', 'Algo por debajo': 'Slightly behind', 'Por debajo': 'Behind',
+  'Ventas ganadas por año': 'Won sales by year', 'Ventas ganadas por mes': 'Won sales by month',
+  'Ventas por comercial': 'Sales by salesperson', 'Otros': 'Other', 'Filtros': 'Filters', 'Ordenar': 'Sort',
+  // regions
+  'Europa': 'Europe', 'Asia-Pacífico': 'Asia-Pacific', 'Latinoamérica': 'Latin America', 'Norteamérica': 'North America',
+  'Oriente Medio y África': 'Middle East & Africa', 'Sin país': 'No country', 'Sin país en la cuenta': 'No country on account',
 };
+let LANG = 'es';
+try { LANG = localStorage.getItem('informe-lang') === 'en' ? 'en' : 'es'; } catch (e) {}
+const T = s => (LANG === 'en' && EN[s] != null ? EN[s] : s);
+const MESES = {es: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
+let DN = null; try { DN = new Intl.DisplayNames(['en'], {type: 'region'}); } catch (e) {}
+const CODE_BY_NAME = {}; RAW.pais.forEach(p => { if (p[2]) CODE_BY_NAME[p[0]] = p[2]; });
+const paisName = (name, code) => { if (LANG !== 'en') return name; code = code || CODE_BY_NAME[name]; if (code && DN) { try { return DN.of(code); } catch (e) {} } return T(name); };
+const regionName = r => T(r);
+const mercadoName = m => LANG === 'en' ? m.split(' / ').map(p => p === 'Otros' ? T('Otros') : paisName(p)).join(' / ') : m;
+
+let F;
+function setFormats(){
+  const L = LANG === 'en' ? d3.formatLocale({decimal: '.', thousands: ',', grouping: [3], currency: ['€', '']}) : d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency: ['', ' €']});
+  const n0 = L.format(',.0f'), n1 = L.format(',.1f'), n2 = L.format(',.2f');
+  const pc = LANG === 'en' ? '%' : ' %';
+  F = {
+    eur: v => LANG === 'en' ? (v < 0 ? '−€' + n0(-v) : '€' + n0(v)) : n0(v) + ' €',
+    short: v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; const b = a >= 1e6 ? n2(a / 1e6) + 'M' : a >= 1e3 ? n0(a / 1e3) + 'k' : n0(a);
+      return LANG === 'en' ? s + '€' + b : s + b.replace(/M$/, ' M€').replace(/k$/, ' k€') + (/[Mk]$/.test(b) ? '' : ' €'); },
+    pct: v => (v > 0 ? '+' : '') + n1(v * 100) + pc,
+    share: v => n1(v * 100) + pc,
+    int: v => n0(v),
+    diffint: v => (v > 0 ? '+' : '') + n0(v),
+    pp: v => (v > 0 ? '+' : '') + n1(v * 100) + (LANG === 'en' ? ' pp' : ' p.p.')
+  };
+}
+const TEXT_NODES = [];
+function collectText(){
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue;
+    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,.chart,#obj-com,#activos,#obj-who')) continue;
+    TEXT_NODES.push([n, t]); }
+}
+function applyLang(){
+  setFormats();
+  document.documentElement.lang = LANG;
+  TEXT_NODES.forEach(([n, es]) => { const k = es.trim(); n.nodeValue = LANG === 'en' && EN[k] != null ? es.replace(k, EN[k]) : es; });
+  document.querySelectorAll('[data-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.aria)));
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
+}
+
+// ---------- data ----------
 const sum = (a, f) => a.reduce((s, r) => s + f(r), 0);
 const S = {comercial: '', region: '', pais: ''};
 const match = (r, skip) => ['comercial', 'region', 'pais'].every(k => k === skip || !S[k] || r[k] === S[k]);
@@ -40,7 +155,7 @@ function resumen(){
     var_ops: pr ? q(d.ops_en, pr.ops_en) : null, var_clientes: pr ? q(d.cl_en, pr.cl_en) : null, var_paises: pr ? d.pa_en - pr.pa_en : null}); });
 }
 function mensual(){
-  const rows = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'].map((n, i) => ({mes: i + 1, nombre_mes: n, v0: 0, v1: 0, v2: 0}));
+  const rows = MESES[LANG].map((n, i) => ({mes: i + 1, nombre_mes: n, v0: 0, v1: 0, v2: 0}));
   V.forEach(r => { if (match(r)) rows[r.mes - 1]['v' + r.y] += r.importe; });
   return rows;
 }
@@ -54,10 +169,10 @@ function group(key, extra){
   rows.forEach(o => { o.var_10 = o.v0 ? o.v1 / o.v0 - 1 : null; o.var_21 = o.e1 ? o.e2 / o.e1 - 1 : null; o.cuota = tot ? o.v2 / tot : null; o.ticket = o.ops2 ? o.v2 / o.ops2 : null; });
   return rows.sort((a, b) => b.v2 - a.v2 || b.v1 - a.v1);
 }
-function lider(rows, key){ const s = rows.map(o => ({c: o[key], inc: o.e2 - o.e1})).sort((a, b) => b.inc - a.inc); return s.length && s[0].inc > 0 ? s[0].c : null; }
+function lider(rows, key){ const s = rows.map(o => ({c: o[key], code: o.code, inc: o.e2 - o.e1})).sort((a, b) => b.inc - a.inc); return s.length && s[0].inc > 0 ? s[0] : null; }
 function topClientes(){
   const m = {};
-  C.forEach(r => { if (!match(r)) return; const o = m[r.cliente] = m[r.cliente] || {cliente: r.cliente, comercial: r.comercial, pais: r.pais, v0: 0, v1: 0, v2: 0, e1: 0, e2: 0}; o['v' + r.y] += r.importe; if (r.y > 0) o['e' + r.y] += r.ytd; });
+  C.forEach(r => { if (!match(r)) return; const o = m[r.cliente] = m[r.cliente] || {cliente: r.cliente, comercial: r.comercial, pais: r.pais, code: r.code, v0: 0, v1: 0, v2: 0, e1: 0, e2: 0}; o['v' + r.y] += r.importe; if (r.y > 0) o['e' + r.y] += r.ytd; });
   const rows = Object.values(m); rows.forEach(o => { o.total = o.v0 + o.v1 + o.v2; o.var_21 = o.e1 ? o.e2 / o.e1 - 1 : null; });
   return rows.sort((a, b) => b.total - a.total).slice(0, 15);
 }
@@ -71,7 +186,6 @@ function dinamica(){
       if (v[y - 1] > 0 && !(v[y] > 0)) { nL++; vL += v[y - 1]; } });
     return {anio: YS[y], nuevos: nN, importe_nuevos: vN, peso_nuevos: (vN + vR) ? vN / (vN + vR) : null, recurrentes: nR, importe_recurrentes: vR, perdidos: nL, importe_perdidos: vL}; });
 }
-
 
 // ---------- objetivos ----------
 // Each target row is (mercado, countries, comercial, target). A sale of the current year counts for the
@@ -99,17 +213,17 @@ function objetivos(){
     coms, mercados, sinObj: Object.entries(sinObj).filter(([, v]) => v).map(([com, v]) => ({com, real: v}))};
 }
 function estado(pct, ritmo){
-  if (pct == null) return ['—', ''];
-  if (pct >= 1) return ['Conseguido', 'st-ok'];
-  if (pct >= ritmo - 0.05) return ['En línea', 'st-ok'];
-  if (pct >= ritmo - 0.15) return ['Algo por debajo', 'st-warn'];
-  return ['Por debajo', 'st-bad'];
+  if (pct == null) return ['—', '', -1];
+  if (pct >= 1) return [T('Conseguido'), 'st-ok', 3];
+  if (pct >= ritmo - 0.05) return [T('En línea'), 'st-ok', 2];
+  if (pct >= ritmo - 0.15) return [T('Algo por debajo'), 'st-warn', 1];
+  return [T('Por debajo'), 'st-bad', 0];
 }
 function progressEl(pct, ritmo){
   const w = document.createElement('div'); w.className = 'prog';
   const bar = document.createElement('div'); bar.className = 'prog-track';
   const fill = document.createElement('span'); fill.className = 'prog-fill' + (pct != null && pct < ritmo - 0.15 ? ' low' : ''); fill.style.width = Math.min(100, (pct || 0) * 100) + '%';
-  const mark = document.createElement('i'); mark.className = 'prog-mark'; mark.style.left = (ritmo * 100) + '%'; mark.title = 'Ritmo esperado hoy';
+  const mark = document.createElement('i'); mark.className = 'prog-mark'; mark.style.left = (ritmo * 100) + '%'; mark.title = T('Ritmo esperado hoy');
   bar.append(fill, mark);
   const lab = document.createElement('span'); lab.className = 'prog-lab'; lab.textContent = pct == null ? '—' : F.share(pct);
   w.append(bar, lab); return w;
@@ -119,22 +233,27 @@ function renderObjetivos(){
   if (!o) { sec.hidden = true; return null; }
   sec.hidden = false;
   document.getElementById('obj-aviso').hidden = !(S.region || S.pais);
-  document.getElementById('obj-who').textContent = S.comercial ? (o.coms.some(c => c.com === S.comercial) ? S.comercial : S.comercial + ' (sin objetivo)') : 'Todos los comerciales con objetivo';
-  // per comercial
+  document.getElementById('obj-who').textContent = S.comercial ? (o.coms.some(c => c.com === S.comercial) ? S.comercial : S.comercial + ' ' + T('(sin objetivo)')) : T('Todos los comerciales con objetivo');
   const box = document.getElementById('obj-com'); box.replaceChildren();
   o.coms.forEach(c => {
     const row = document.createElement('div'); row.className = 'objrow hit' + (S.comercial && S.comercial !== c.com ? ' dim' : '') + (S.comercial === c.com ? ' on' : '');
     row.tabIndex = 0; row.onclick = () => toggle('comercial', c.com); row.onkeydown = e => { if (e.key === 'Enter') toggle('comercial', c.com); };
     const head = document.createElement('div'); head.className = 'objrow-h';
     const n = document.createElement('b'); n.textContent = c.com;
-    const v = document.createElement('span'); v.textContent = F.short(c.real) + ' de ' + F.short(c.t);
+    const v = document.createElement('span'); v.textContent = F.short(c.real) + ' ' + T('de') + ' ' + F.short(c.t);
     const [st, cls] = estado(c.pct, o.ritmo); const s = document.createElement('span'); s.className = 'st ' + cls; s.textContent = st;
     head.append(n, v, s);
     row.append(head, progressEl(c.pct, o.ritmo)); box.append(row);
   });
-  o.sinObj.filter(c => !S.comercial || c.com === S.comercial).forEach(c => { const p = document.createElement('p'); p.className = 'note'; p.textContent = c.com + ': ' + F.eur(c.real) + (o.coms.some(x => x.com === c.com) ? ' vendidos en ' + o.anio + ' fuera de sus mercados con objetivo (no cuentan arriba).' : ' vendidos en ' + o.anio + ' sin objetivo asignado.'); box.append(p); });
-  // per market
-  rowsInto(document.getElementById('t-obj'), o.mercados.map(m => { const [st, cls] = estado(m.pct, o.ritmo); return {cells: [[m.m], [[...new Set(m.coms)].join(', '), 'l'], [F.eur(m.t)], [F.eur(m.real)], [progressEl(m.pct, o.ritmo), 'pc'], [F.eur(Math.max(0, m.t - m.real))], [st, 'st ' + cls]]}; }));
+  o.sinObj.filter(c => !S.comercial || c.com === S.comercial).forEach(c => {
+    const p = document.createElement('p'); p.className = 'note';
+    const has = o.coms.some(x => x.com === c.com);
+    p.textContent = LANG === 'en'
+      ? `${c.com}: ${F.eur(c.real)} sold in ${o.anio} ${has ? 'outside their target markets (not counted above).' : 'with no target assigned.'}`
+      : `${c.com}: ${F.eur(c.real)} vendidos en ${o.anio} ${has ? 'fuera de sus mercados con objetivo (no cuentan arriba).' : 'sin objetivo asignado.'}`;
+    box.append(p); });
+  rowsInto(document.getElementById('t-obj'), o.mercados.map(m => { const [st, cls, rank] = estado(m.pct, o.ritmo); const left = Math.max(0, m.t - m.real); return {cells: [
+    [mercadoName(m.m)], [[...new Set(m.coms)].join(', '), 'l'], N(m.t, 'eur'), N(m.real, 'eur'), [progressEl(m.pct, o.ritmo), 'pc', m.pct], N(left, 'eur'), [st, 'st ' + cls, rank]]}; }));
   return o;
 }
 
@@ -144,22 +263,22 @@ function tipFor(el){
   return {show(ev, txt){ t.textContent = txt; t.hidden = false; const b = el.getBoundingClientRect(); let x = ev.clientX - b.left + 12; const y = ev.clientY - b.top + 12; if (x + t.offsetWidth > el.clientWidth) x = Math.max(0, ev.clientX - b.left - t.offsetWidth - 12); t.style.left = x + 'px'; t.style.top = y + 'px'; }, hide(){ t.hidden = true; }};
 }
 function measure(svg, texts){ const g = svg.append('g'); let w = 0; texts.forEach(s => { w = Math.max(w, g.append('text').text(s).node().getComputedTextLength()); }); g.remove(); return w; }
-function emptyMsg(el){ const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Sin ventas con estos filtros.'; el.appendChild(p); }
-function hbars(el, rows, lab, aria, sel, onClick){
+function emptyMsg(el){ const p = document.createElement('p'); p.className = 'empty'; p.textContent = T('Sin ventas con estos filtros.'); el.appendChild(p); }
+function hbars(el, rows, lab, label, aria, sel, onClick){
   el.replaceChildren(); if (!rows.length) return emptyMsg(el);
   const keys = ['v0', 'v1', 'v2'];
   const tip = tipFor(el);
   const W = el.clientWidth || 500, bh = 10, gh = keys.length * bh + 14, H = rows.length * gh + 6;
   const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', aria);
-  const ml = measure(svg, rows.map(r => r[lab])) + 10;
+  const ml = measure(svg, rows.map(label)) + 10;
   const max = d3.max(rows, r => d3.max(keys, k => r[k])) || 1;
   const mr = measure(svg, [F.short(max)]) + 8;
   const x = d3.scaleLinear().domain([0, max]).range([0, Math.max(10, W - ml - mr)]);
   rows.forEach((r, i) => {
     const g = svg.append('g').attr('transform', `translate(0,${i * gh + 3})`).attr('class', 'hit').style('opacity', sel && r[lab] !== sel ? 0.3 : 1);
-    const txt = r[lab] + '\n' + keys.map((k, j) => YS[j] + ': ' + F.eur(r[k])).join('\n') + '\nClic para filtrar';
+    const txt = label(r) + '\n' + keys.map((k, j) => YS[j] + ': ' + F.eur(r[k])).join('\n') + '\n' + T('Clic para filtrar');
     g.append('rect').attr('y', -3).attr('width', W).attr('height', gh).style('fill', 'transparent');
-    g.append('text').attr('x', ml - 8).attr('y', keys.length * bh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(r[lab]);
+    g.append('text').attr('x', ml - 8).attr('y', keys.length * bh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(label(r));
     keys.forEach((k, j) => { const v = Math.max(0, r[k]);
       g.append('rect').attr('x', ml).attr('y', j * bh).attr('height', bh - 2).attr('width', x(v)).style('fill', COLS[j]);
       if (j === 2) g.append('text').attr('x', ml + x(v) + 4).attr('y', j * bh + bh / 2 - 1).attr('dy', '0.35em').text(F.short(r[k])); });
@@ -169,12 +288,12 @@ function hbars(el, rows, lab, aria, sel, onClick){
 function drawAnual(el, rows){
   el.replaceChildren(); const tip = tipFor(el);
   const W = el.clientWidth || 400, H = 260, mt = 24, mb = 28;
-  const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Ventas ganadas por año');
+  const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', T('Ventas ganadas por año'));
   const x = d3.scaleBand().domain(rows.map(r => String(YS[r.anio]))).range([0, W]).padding(0.35);
   const y = d3.scaleLinear().domain([0, d3.max(rows, r => r.importe) || 1]).nice().range([H - mb, mt]);
   rows.forEach((r, i) => { const a = String(YS[r.anio]), v = Math.max(0, r.importe);
     svg.append('rect').attr('x', x(a)).attr('width', x.bandwidth()).attr('y', y(v)).attr('height', y(0) - y(v)).style('fill', COLS[i])
-      .on('mousemove', ev => tip.show(ev, a + '\n' + F.eur(r.importe) + '\n' + F.int(r.operaciones) + ' operaciones')).on('mouseleave', () => tip.hide());
+      .on('mousemove', ev => tip.show(ev, a + '\n' + F.eur(r.importe) + '\n' + F.int(r.operaciones) + ' ' + T('operaciones'))).on('mouseleave', () => tip.hide());
     svg.append('text').attr('x', x(a) + x.bandwidth() / 2).attr('y', y(v) - 6).attr('text-anchor', 'middle').text(F.short(r.importe));
     svg.append('text').attr('x', x(a) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').text(a); });
   svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--axis)');
@@ -183,7 +302,7 @@ function drawMensual(el, rows){
   const keys = ['v0', 'v1', 'v2'];
   el.replaceChildren(); const tip = tipFor(el);
   const W = el.clientWidth || 400, H = 260;
-  const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Ventas ganadas por mes');
+  const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', T('Ventas ganadas por mes'));
   const max = d3.max(rows, r => d3.max(keys, k => r[k])) || 1, min = Math.min(0, d3.min(rows, r => d3.min(keys, k => r[k])));
   const y = d3.scaleLinear().domain([min, max]).nice().range([H - 24, 10]);
   const ticks = y.ticks(5); const ml = measure(svg, ticks.map(F.short)) + 8;
@@ -201,26 +320,65 @@ function drawMensual(el, rows){
   rows.forEach(r => svg.append('rect').attr('x', x(r.nombre_mes) - bw / 2).attr('width', bw).attr('y', 0).attr('height', H).style('fill', 'transparent')
     .on('mousemove', ev => tip.show(ev, r.nombre_mes + '\n' + keys.map((k, j) => YS[j] + ': ' + F.eur(r[k])).join('\n'))).on('mouseleave', () => tip.hide()));
 }
-const P = v => (v == null || !isFinite(v)) ? ['—'] : [F.pct(v), v > 0 ? 'good' : v < 0 ? 'bad' : ''];
-const SH = v => v == null ? '—' : F.share(v);
+// a cell is [shown, class, sortValue]; sortValue defaults to the shown text
+const N = (v, fmt, cls) => [v == null || !isFinite(v) ? '—' : F[fmt](v), cls, v];
+const P = v => (v == null || !isFinite(v)) ? ['—', '', null] : [F.pct(v), v > 0 ? 'good' : v < 0 ? 'bad' : '', v];
+const SH = v => [v == null ? '—' : F.share(v), '', v];
+
+// ---------- sortable tables ----------
+const SORT = {}; // tbody id -> {col, dir}
+function sortRows(id, rows){
+  const s = SORT[id]; if (!s) return rows;
+  const val = r => { const c = r.cells[s.col]; return c.length > 2 ? c[2] : (c[0] instanceof Node ? null : c[0]); };
+  return rows.slice().sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;   // empty values always last
+    const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), LANG, {sensitivity: 'base', numeric: true});
+    return s.dir === 'asc' ? d : -d;
+  });
+}
+function initSort(){
+  document.querySelectorAll('table').forEach(tb => {
+    const body = tb.querySelector('tbody'); if (!body || !body.id) return;
+    tb.querySelectorAll('thead th').forEach((th, col) => {
+      th.classList.add('sortable'); th.tabIndex = 0; th.setAttribute('aria-sort', 'none');
+      const go = () => {
+        const cur = SORT[body.id];
+        let dir;
+        if (cur && cur.col === col) dir = cur.dir === 'asc' ? 'desc' : 'asc';
+        else { // first click: numbers from high to low, text A to Z
+          const firstVal = (body._rows || []).map(r => { const c = r.cells[col]; return c && c.length > 2 ? c[2] : c && c[0]; }).find(v => v != null && v !== '—');
+          dir = typeof firstVal === 'number' ? 'desc' : 'asc';
+        }
+        SORT[body.id] = {col, dir};
+        tb.querySelectorAll('thead th').forEach((h, i) => { h.dataset.sort = i === col ? dir : ''; h.setAttribute('aria-sort', i === col ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'); });
+        rowsInto(body, body._rows || []);
+      };
+      th.addEventListener('click', go);
+      th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+  });
+}
 function rowsInto(tb, rows){
-  if (!rows.length) { tb.replaceChildren(); const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 9; td.className = 'empty'; td.textContent = 'Sin ventas con estos filtros.'; return; }
-  tb.replaceChildren(...rows.map(r => { const tr = document.createElement('tr');
+  tb._rows = rows;
+  if (!rows.length) { tb.replaceChildren(); const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 9; td.className = 'empty'; td.textContent = T('Sin ventas con estos filtros.'); return; }
+  tb.replaceChildren(...sortRows(tb.id, rows).map(r => { const tr = document.createElement('tr');
     if (r.onClick) { tr.className = 'click'; tr.tabIndex = 0; tr.onclick = r.onClick; tr.onkeydown = e => { if (e.key === 'Enter') r.onClick(); }; }
     if (r.sel) tr.classList.add('sel');
     r.cells.forEach(c => { const td = document.createElement('td'); if (c[0] instanceof Node) td.append(c[0]); else td.textContent = c[0]; if (c[1]) td.className = c[1]; tr.appendChild(td); });
     return tr; }));
 }
-function fillSelect(sel, list, cur, all, onPick){
-  sel.replaceChildren(new Option(all, ''), ...list.map(v => new Option(v, v)));
+function fillSelect(sel, list, cur, all, onPick, label){
+  sel.replaceChildren(new Option(all, ''), ...list.map(v => new Option(label ? label(v) : v, v)));
   sel.value = list.includes(cur) ? cur : ''; sel.onchange = () => onPick(sel.value);
 }
-const uniq = a => [...new Set(a)].sort((x, y) => x.localeCompare(y, 'es'));
+const uniqBy = (a, label) => [...new Set(a)].sort((x, y) => (label ? label(x) : x).localeCompare(label ? label(y) : y, LANG));
 
 function render(){
-  const res = resumen(), pc = group('comercial'), pr = group('region'), pp = group('pais', r => ({region: r.region}));
+  const res = resumen(), pc = group('comercial'), pr = group('region'), pp = group('pais', r => ({region: r.region, code: r.code}));
   const obj = renderObjetivos();
-  const calcs = {resumen: res, lider_com: lider(pc, 'comercial'), lider_pais: lider(pp, 'pais'), obj};
+  const lc = lider(pc, 'comercial'), lp = lider(pp, 'pais');
+  const calcs = {resumen: res, lider_com: lc ? lc.c : null, lider_pais: lp ? paisName(lp.c, lp.code) : null, obj};
   document.querySelectorAll('[data-k]').forEach(el => {
     const p = el.dataset.k.split(':'); const src = p[0], field = p[1];
     let v = calcs[src], fmt;
@@ -231,21 +389,33 @@ function render(){
     el.textContent = fmt ? F[fmt](v) : v;
     if (fmt === 'pct' || fmt === 'diffint' || fmt === 'pp') { el.classList.toggle('good', v > 0); el.classList.toggle('bad', v < 0); }
   });
-  fillSelect(document.getElementById('sel-com'), uniq(V.map(r => r.comercial)), S.comercial, 'Todos los comerciales', v => setF({comercial: v}));
-  fillSelect(document.getElementById('sel-reg'), uniq(V.map(r => r.region)), S.region, 'Todas las regiones', v => setF({region: v, pais: ''}));
-  fillSelect(document.getElementById('sel-pais'), uniq(V.filter(r => !S.region || r.region === S.region).map(r => r.pais)), S.pais, 'Todos los países', v => setF({pais: v}));
-  const act = document.getElementById('activos'); const parts = [S.comercial, S.region, S.pais].filter(Boolean);
-  act.replaceChildren(); if (parts.length) { const b = document.createElement('b'); b.textContent = parts.join(' · '); act.append('Mostrando solo: ', b); } else act.append('Mostrando todos los comerciales, regiones y países.');
+  const regs = uniqBy(V.map(r => r.region), regionName), paises = uniqBy(V.filter(r => !S.region || r.region === S.region).map(r => r.pais), x => paisName(x));
+  fillSelect(document.getElementById('sel-com'), uniqBy(V.map(r => r.comercial)), S.comercial, T('Todos los comerciales'), v => setF({comercial: v}));
+  fillSelect(document.getElementById('sel-reg'), regs, S.region, T('Todas las regiones'), v => setF({region: v, pais: ''}), regionName);
+  fillSelect(document.getElementById('sel-pais'), paises, S.pais, T('Todos los países'), v => setF({pais: v}), x => paisName(x));
+  const act = document.getElementById('activos');
+  const parts = [S.comercial, S.region && regionName(S.region), S.pais && paisName(S.pais)].filter(Boolean);
+  act.replaceChildren(); if (parts.length) { const b = document.createElement('b'); b.textContent = parts.join(' · '); act.append(T('Mostrando solo: '), b); } else act.append(T('Mostrando todos los comerciales, regiones y países.'));
   drawAnual(document.getElementById('ch-anual'), res);
   drawMensual(document.getElementById('ch-mensual'), mensual());
-  hbars(document.getElementById('ch-com'), pc, 'comercial', 'Ventas por comercial', S.comercial, v => toggle('comercial', v));
-  hbars(document.getElementById('ch-reg'), pr, 'region', 'Ventas por región', S.region, v => toggle('region', v, {pais: ''}));
-  rowsInto(document.getElementById('t-com'), pc.map(r => ({sel: S.comercial === r.comercial, onClick: () => toggle('comercial', r.comercial), cells: [[r.comercial], [F.eur(r.v0)], [F.eur(r.v1)], [F.eur(r.v2)], P(r.var_10), P(r.var_21), [SH(r.cuota)], [F.int(r.ops2)], [r.ticket == null ? '—' : F.eur(r.ticket)]]})));
-  rowsInto(document.getElementById('t-reg'), pr.map(r => ({sel: S.region === r.region, onClick: () => toggle('region', r.region, {pais: ''}), cells: [[r.region], [F.short(r.v0)], [F.short(r.v1)], [F.short(r.v2)], P(r.var_21), [SH(r.cuota)]]})));
-  rowsInto(document.getElementById('t-pais'), pp.map(r => ({sel: S.pais === r.pais, onClick: () => toggle('pais', r.pais), cells: [[r.pais], [r.region, 'l'], [F.eur(r.v0)], [F.eur(r.v1)], [F.eur(r.v2)], P(r.var_21), [SH(r.cuota)]]})));
-  rowsInto(document.getElementById('t-din'), dinamica().map(r => ({cells: [[String(r.anio)], [F.int(r.nuevos)], [F.eur(r.importe_nuevos)], [SH(r.peso_nuevos)], [F.int(r.recurrentes)], [F.eur(r.importe_recurrentes)], [F.int(r.perdidos)], [F.eur(r.importe_perdidos)]]})));
-  rowsInto(document.getElementById('t-top'), topClientes().map(r => ({cells: [[r.cliente], [r.comercial, 'l'], [r.pais, 'l'], [F.eur(r.v0)], [F.eur(r.v1)], [F.eur(r.v2)], P(r.var_21)]})));
+  hbars(document.getElementById('ch-com'), pc, 'comercial', r => r.comercial, T('Ventas por comercial'), S.comercial, v => toggle('comercial', v));
+  hbars(document.getElementById('ch-reg'), pr, 'region', r => regionName(r.region), T('Ventas por región'), S.region, v => toggle('region', v, {pais: ''}));
+  rowsInto(document.getElementById('t-com'), pc.map(r => ({sel: S.comercial === r.comercial, onClick: () => toggle('comercial', r.comercial), cells: [
+    [r.comercial], N(r.v0, 'eur'), N(r.v1, 'eur'), N(r.v2, 'eur'), P(r.var_10), P(r.var_21), SH(r.cuota), N(r.ops2, 'int'), N(r.ticket, 'eur')]})));
+  rowsInto(document.getElementById('t-reg'), pr.map(r => ({sel: S.region === r.region, onClick: () => toggle('region', r.region, {pais: ''}), cells: [
+    [regionName(r.region)], N(r.v0, 'short'), N(r.v1, 'short'), N(r.v2, 'short'), P(r.var_21), SH(r.cuota)]})));
+  rowsInto(document.getElementById('t-pais'), pp.map(r => ({sel: S.pais === r.pais, onClick: () => toggle('pais', r.pais), cells: [
+    [paisName(r.pais, r.code)], [regionName(r.region), 'l'], N(r.v0, 'eur'), N(r.v1, 'eur'), N(r.v2, 'eur'), P(r.var_21), SH(r.cuota)]})));
+  rowsInto(document.getElementById('t-din'), dinamica().map(r => ({cells: [
+    [String(r.anio), '', r.anio], N(r.nuevos, 'int'), N(r.importe_nuevos, 'eur'), SH(r.peso_nuevos), N(r.recurrentes, 'int'), N(r.importe_recurrentes, 'eur'), N(r.perdidos, 'int'), N(r.importe_perdidos, 'eur')]})));
+  rowsInto(document.getElementById('t-top'), topClientes().map(r => ({cells: [
+    [r.cliente], [r.comercial, 'l'], [paisName(r.pais, r.code), 'l'], N(r.v0, 'eur'), N(r.v1, 'eur'), N(r.v2, 'eur'), P(r.var_21)]})));
+}
+function setLang(l){
+  LANG = l; try { localStorage.setItem('informe-lang', l); } catch (e) {}
+  applyLang(); render();
 }
 document.getElementById('btn-limpiar').addEventListener('click', () => setF({comercial: '', region: '', pais: ''}));
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
-render();
+collectText(); initSort(); applyLang(); render();

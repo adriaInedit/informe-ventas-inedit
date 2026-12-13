@@ -42,10 +42,10 @@ jobs:
         run: |
           test -n "$PAGE_PASSWORD" || { echo "Falta el secret PAGE_PASSWORD"; exit 1; }
           npx staticrypt dist/report.html -p "$PAGE_PASSWORD" --short -d site --remember 30 -t dist/login.html \
-            --template-title "Informe de ventas" \
-            --template-instructions "Informe comercial interno de Fiery Inèdit. Introduce la contraseña para verlo." \
-            --template-placeholder "Contraseña" --template-button "Entrar" \
-            --template-error "Contraseña incorrecta" --template-remember "Recordarme en este equipo" \
+            --template-title "Informe de ventas · Sales report" \
+            --template-instructions "Informe comercial interno de Fiery Inèdit. Introduce la contraseña para verlo. / Internal Fiery Inèdit sales report. Enter the password to view it." \
+            --template-placeholder "Contraseña / Password" --template-button "Entrar / Enter" \
+            --template-error "Contraseña incorrecta / Wrong password" --template-remember "Recordarme / Remember me" \
             --template-color-primary "#002578" --template-color-secondary "#f2f3f4"
           mv site/report.html site/index.html
           rm -f dist/report.html

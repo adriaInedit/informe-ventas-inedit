@@ -98,24 +98,36 @@ td.pc{min-width:160px}
 .st-ok{color:var(--up)!important}.st-warn{color:#8a5a00!important}.st-bad{color:var(--down)!important}
 .legend .mk{display:inline-block;width:2px;height:12px;background:var(--accent);margin-right:6px;vertical-align:-1px}
 .aviso{margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--surface-muted);font-size:14px;color:var(--ink)}
+.tb-r{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.lang{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden}
+.lang button{font:inherit;font-size:13px;font-weight:700;letter-spacing:.04em;padding:6px 12px;border:0;background:var(--white);color:var(--heading);cursor:pointer}
+.lang button+button{border-left:1px solid var(--border)}
+.lang button[aria-pressed="true"]{background:var(--dark-blue);color:var(--white)}
+.lang button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--light-blue)}
+th.sortable:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+th.sortable::after{content:"\2195";display:inline-block;margin-left:4px;font-size:11px;opacity:.35}
+th.sortable[data-sort="asc"]::after{content:"\25B2";opacity:1;color:var(--accent)}
+th.sortable[data-sort="desc"]::after{content:"\25BC";opacity:1;color:var(--accent)}
 @media (max-width:640px){.fbar{position:static}h1{font-size:32px}h2{font-size:26px}.lede{font-size:18px}.k-v{font-size:28px}.wrap{padding-top:var(--space-8)}}
 @media print{.fbar{position:static}.btn{display:none}.scroll{max-height:none;overflow:visible}}
 </style>
 </head>
 <body>
-<header class="topbar"><div class="in"><img src="{{LOGO}}" alt="Fiery Inèdit"><span class="meta">Actualizado el {{ACTUALIZADO}}</span></div></header>
+<header class="topbar"><div class="in"><img src="{{LOGO}}" alt="Fiery Inèdit"><div class="tb-r"><span class="meta">Actualizado el {{ACTUALIZADO}}</span><div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div></div></div></header>
 <div class="wrap">
 <span class="eyebrow">Informe comercial · Uso interno</span>
 <h1>Evolución de las ventas {{Y0}}–{{Y2}}</h1>
 <p class="lede">En {{Y2}} se llevan <b data-k="resumen:importe:2:short">—</b> en ventas ganadas (hasta el {{CORTE}}): <b data-k="resumen:crec_en:2:pct">—</b> frente al mismo periodo de {{Y1}} y <b data-k="resumen:crec_en_2a:2:pct">—</b> frente al de {{Y0}}. El comercial que más sube en importe es <b data-k="lider_com">—</b> y el país, <b data-k="lider_pais">—</b>.</p>
 
-<div class="card fbar" role="region" aria-label="Filtros">
-<label>Comercial<select id="sel-com" aria-label="Comercial"></select></label>
-<label>Región<select id="sel-reg" aria-label="Región"></select></label>
-<label>País<select id="sel-pais" aria-label="País"></select></label>
+<div class="card fbar" role="region" aria-label="Filtros" data-aria="Filtros">
+<label>Comercial<select id="sel-com" aria-label="Comercial" data-aria="Comercial"></select></label>
+<label>Región<select id="sel-reg" aria-label="Región" data-aria="Región"></select></label>
+<label>País<select id="sel-pais" aria-label="País" data-aria="País"></select></label>
 <button type="button" class="btn" id="btn-limpiar">Quitar filtros</button>
 <p class="note" id="activos">—</p>
-<p class="note">Haz clic en un comercial, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo.</p>
+<p class="note">Haz clic en un comercial, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo. Haz clic en la cabecera de una columna para ordenar la tabla.</p>
 </div>
 
 <section class="kpis">
