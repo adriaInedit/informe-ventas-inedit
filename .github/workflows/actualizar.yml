@@ -40,9 +40,9 @@ jobs:
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
         run: |
           test -n "$PAGE_PASSWORD" || { echo "Falta el secret PAGE_PASSWORD"; exit 1; }
-          npx staticrypt dist/report.html -p "$PAGE_PASSWORD" --short -d site --remember 30 \
-            --template-title "Ventas Inèdit" \
-            --template-instructions "Informe comercial interno de Inèdit. Introduce la contraseña para verlo." \
+          npx staticrypt dist/report.html -p "$PAGE_PASSWORD" --short -d site --remember 30 -t dist/login.html \
+            --template-title "Informe de ventas" \
+            --template-instructions "Informe comercial interno de Fiery Inèdit. Introduce la contraseña para verlo." \
             --template-placeholder "Contraseña" --template-button "Entrar" \
             --template-error "Contraseña incorrecta" --template-remember "Recordarme en este equipo" \
             --template-color-primary "#002578" --template-color-secondary "#f2f3f4"
