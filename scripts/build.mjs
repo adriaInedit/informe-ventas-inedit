@@ -47,7 +47,7 @@ async function sfQuery(sf, variants, label){
       url = j.nextRecordsUrl ? sf.base + j.nextRecordsUrl : null;
     }
     if (ok) {
-      if (soql.includes('FROM Opportunity') && !soql.includes('RecordType')) console.log(`Aviso (${label}): no se pudo leer el tipo de cuenta (RecordType):`, lastErr);
+      if (label !== 'etapas' && !soql.includes('RecordType')) console.log(`Aviso (${label}): no se pudo leer el tipo de cuenta (RecordType):`, lastErr);
       return out;
     }
   }
