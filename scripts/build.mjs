@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {rutaLeads} from './enlace-leads.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const API = 'v61.0';
@@ -205,7 +206,10 @@ const app = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
 const d3 = fs.readFileSync(path.join(ROOT, 'node_modules/d3/dist/d3.min.js'), 'utf8');
 const asset = f => fs.readFileSync(path.join(ROOT, 'src/assets', f)).toString('base64');
 const FONTFACES = [400, 500, 600, 700, 800].map(w => `@font-face{font-family:"Exo 2";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${asset(`Exo2-${w}.woff2`)}) format("woff2")}`).join('\n');
+// button to the leads report (no login, unguessable link); only if it was published in this same run
+const RUTA_LEADS = process.env.LEADS_OK === 'true' ? rutaLeads() : null;
 const ph = {
+  ENLACE_LEADS: RUTA_LEADS ? `<a class="linkbtn" href="${RUTA_LEADS}/">Informe de leads</a>` : '',
   OBJ_ANIO: OBJ ? OBJ.anio : '', RITMO: OBJ ? Math.round(OBJ.ritmo * 100) + ' %' : '',
   FONTFACES, LOGO: 'data:image/png;base64,' + asset('fiery-inedit_logo.png'),
   Y0: YEARS[0], Y1: YEARS[1], Y2: YEARS[2],

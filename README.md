@@ -24,3 +24,13 @@ Los usuarios y sus contraseñas están en el secret `USUARIOS` (Settings → Sec
 - El usuario no distingue mayúsculas; la contraseña sí.
 - Usa contraseñas largas (mínimo 12 caracteres, mejor 16 o más): la página cifrada es pública y una contraseña corta se puede adivinar.
 - Si `USUARIOS` no existe, se usa un único usuario `inedit` con la contraseña del secret `PAGE_PASSWORD`.
+
+## Informe de leads
+
+Cada actualización genera también un informe de los leads de Salesforce de los tres últimos años (`scripts/build-leads.mjs`): entrada de leads, origen y campañas, estados, propietarios, países, leads abiertos por atender y ventas ganadas que empezaron como lead.
+
+- **Sin contraseña:** se abre con un enlace largo e imposible de adivinar, que no aparece en el repositorio ni en los registros. Para obtenerlo, entra en el informe de ventas y pulsa **Informe de leads** arriba a la derecha.
+- **Sin datos personales:** no incluye el nombre, el email ni el teléfono de los contactos, solo la empresa. Cada empresa enlaza al lead en Salesforce, donde hace falta iniciar sesión.
+- **Cambiar el enlace** (por ejemplo, si se ha compartido con quien no debía): crea o cambia el secret `LEADS_ENLACE` con cualquier texto largo y lanza la Action. El enlace anterior deja de funcionar.
+- Si el paso del informe de leads falla (por ejemplo, porque el usuario de la integración no puede leer leads), el informe de ventas se publica igual, sin el botón.
+

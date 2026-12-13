@@ -18,7 +18,7 @@ const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pai
 // ---------- language ----------
 // Static page text is translated text node by text node (key = the Spanish text, trimmed).
 const EN = {
-  'Cerrar sesión': 'Sign out',
+  'Cerrar sesión': 'Sign out', 'Informe de leads': 'Leads report',
   'Últimos 7 días': 'Last 7 days', 'Novedades de la semana': 'This week’s news',
   'Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región y país.':
     'Closed sales, new opportunities and opportunities that changed stage in Salesforce, with the salesperson, customer type, region and country filters.',

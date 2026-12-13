@@ -28,12 +28,26 @@ jobs:
           cache: npm
       - run: npm ci
 
+      # Informe de leads: sin contraseña, se abre con un enlace largo imposible de adivinar
+      # (el informe de ventas lleva un botón hacia él). Si falla, el informe de ventas se publica igual.
+      - name: Informe de leads
+        id: leads
+        continue-on-error: true
+        env:
+          SF_DOMAIN: ${{ vars.SF_DOMAIN }}
+          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
+          SF_CLIENT_SECRET: ${{ secrets.SF_CLIENT_SECRET }}
+          LEADS_ENLACE: ${{ secrets.LEADS_ENLACE }}
+        run: node scripts/build-leads.mjs
+
       - name: Descargar datos de Salesforce y generar el informe
         env:
           SF_DOMAIN: ${{ vars.SF_DOMAIN }}
           SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
           SF_CLIENT_SECRET: ${{ secrets.SF_CLIENT_SECRET }}
           OBJETIVOS: ${{ secrets.OBJETIVOS }}
+          LEADS_OK: ${{ steps.leads.outcome == 'success' }}
+          LEADS_ENLACE: ${{ secrets.LEADS_ENLACE }}
         run: node scripts/build.mjs
 
       - name: Cifrar para cada usuario
