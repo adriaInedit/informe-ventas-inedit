@@ -100,7 +100,10 @@ const RAW = {
 const head = fs.readFileSync(path.join(ROOT, 'src/head.html'), 'utf8');
 const app = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
 const d3 = fs.readFileSync(path.join(ROOT, 'node_modules/d3/dist/d3.min.js'), 'utf8');
+const asset = f => fs.readFileSync(path.join(ROOT, 'src/assets', f)).toString('base64');
+const FONTFACES = [400, 500, 600, 700, 800].map(w => `@font-face{font-family:"Exo 2";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${asset(`Exo2-${w}.woff2`)}) format("woff2")}`).join('\n');
 const ph = {
+  FONTFACES, LOGO: 'data:image/png;base64,' + asset('fiery-inedit_logo.png'),
   Y0: YEARS[0], Y1: YEARS[1], Y2: YEARS[2],
   Y0S: String(YEARS[0]).slice(2), Y1S: String(YEARS[1]).slice(2), Y2S: String(YEARS[2]).slice(2),
   CORTE: `${NOW.d} de ${MESES[NOW.m - 1]}`, CORTE_C: `${NOW.d} ${MES_C[NOW.m - 1]}`,

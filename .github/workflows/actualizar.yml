@@ -45,7 +45,7 @@ jobs:
             --template-instructions "Informe comercial interno de Inèdit. Introduce la contraseña para verlo." \
             --template-placeholder "Contraseña" --template-button "Entrar" \
             --template-error "Contraseña incorrecta" --template-remember "Recordarme en este equipo" \
-            --template-color-primary "#e8641e" --template-color-secondary "#f6f5f2"
+            --template-color-primary "#002578" --template-color-secondary "#f2f3f4"
           mv site/report.html site/index.html
           rm -f dist/report.html
           printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
