@@ -75,6 +75,7 @@ input:focus-visible,button:focus-visible{outline:2px solid #0076cb;outline-offse
 .rem{display:flex;align-items:center;gap:8px;font-weight:400;color:#3f3f3f;margin-top:16px}
 button{width:100%;margin-top:24px;font:inherit;font-size:16px;font-weight:700;padding:12px;border:0;border-radius:8px;background:#002578;color:#fff;cursor:pointer}
 button[disabled]{opacity:.6;cursor:wait}
+.auto form{visibility:hidden}
 .err{color:#c8102e;font-weight:700;margin:16px 0 0;min-height:1.5em}
 </style></head><body>
 <form id="f" autocomplete="on">
@@ -113,7 +114,13 @@ async function login(u, p){
   return [id, wrapRaw];
 }
 const saved = (() => { try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); return s && s.exp > Date.now() ? s : null; } catch (e) { return null; } })();
-if (saved) open(saved.id, unb(saved.k)).catch(() => { try { localStorage.removeItem(LS); } catch (e) {} });
+// remembered session: open the report only once the login page has finished loading, otherwise the
+// browser ignores document.open() and mixes the login page's styles into the report
+if (saved) {
+  document.documentElement.classList.add('auto');
+  const go = () => open(saved.id, unb(saved.k)).catch(() => { document.documentElement.classList.remove('auto'); try { localStorage.removeItem(LS); } catch (e) {} });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, {once: true}); else go();
+}
 document.getElementById('f').addEventListener('submit', async ev => {
   ev.preventDefault();
   const b = document.getElementById('b'), e = document.getElementById('e');
