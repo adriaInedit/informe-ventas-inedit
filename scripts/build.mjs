@@ -35,7 +35,10 @@ async function sfRecords(){
   const base = tj.instance_url || domain;
   const H = {Authorization: 'Bearer ' + tj.access_token};
   const where = `WHERE IsWon = true AND CloseDate >= ${YEARS[0]}-01-01 AND CloseDate <= ${YEARS[2]}-12-31`;
+  // account type comes from the Account record type (Client, Distributor, Manufacturer, Other)
   const queries = [
+    `SELECT Owner.Name, Account.Name, Account.BillingCountry, Account.RecordType.Name, CloseDate, convertCurrency(Amount) FROM Opportunity ${where}`,
+    `SELECT Owner.Name, Account.Name, Account.BillingCountry, Account.RecordType.Name, CloseDate, Amount FROM Opportunity ${where}`,
     `SELECT Owner.Name, Account.Name, Account.BillingCountry, CloseDate, convertCurrency(Amount) FROM Opportunity ${where}`,
     `SELECT Owner.Name, Account.Name, Account.BillingCountry, CloseDate, Amount FROM Opportunity ${where}`,
   ];
@@ -49,7 +52,10 @@ async function sfRecords(){
       out.push(...j.records);
       url = j.nextRecordsUrl ? base + j.nextRecordsUrl : null;
     }
-    if (ok) return out.map(r => ({owner: r.Owner?.Name || 'Sin propietario', account: r.Account?.Name || 'Sin cuenta', country: r.Account?.BillingCountry || '', closeDate: r.CloseDate, amount: r.Amount ?? r.expr0 ?? 0}));
+    if (ok) {
+      if (!soql.includes('RecordType')) console.log('Aviso: no se pudo leer el tipo de cuenta (RecordType):', lastErr);
+      return out.map(r => ({owner: r.Owner?.Name || 'Sin propietario', account: r.Account?.Name || 'Sin cuenta', country: r.Account?.BillingCountry || '', type: r.Account?.RecordType?.Name || 'Sin tipo', closeDate: r.CloseDate, amount: r.Amount ?? r.expr0 ?? 0}));
+    }
   }
   throw new Error('Consulta a Salesforce fallida: ' + lastErr);
 }
@@ -71,7 +77,7 @@ const recs = sampleIdx > 0 ? JSON.parse(fs.readFileSync(process.argv[sampleIdx +
 if (!recs.length) throw new Error('Salesforce no ha devuelto oportunidades; no publico un informe vacío.');
 
 const idx = () => { const m = new Map(), list = []; return {list, get(k){ if (!m.has(k)) { m.set(k, list.length); list.push(k); } return m.get(k); }}; };
-const COM = idx(), PAIS = idx(), CLI = idx();
+const COM = idx(), PAIS = idx(), CLI = idx(), TIPO = idx();
 const vAgg = new Map(), cAgg = new Map();
 for (const r of recs) {
   const [y, mo, d] = r.closeDate.split('-').map(Number);
@@ -80,18 +86,19 @@ for (const r of recs) {
   const inYtd = mo < NOW.m || (mo === NOW.m && d <= NOW.d);
   const [pn, reg, cc] = country(r.country);
   const ci = COM.get(r.owner), pi = PAIS.get(pn + '\u0000' + reg + '\u0000' + cc);
-  const vk = [ci, pi, yi, mo].join('|');
-  const v = vAgg.get(vk) || [ci, pi, yi, mo, 0, 0, 0, 0];
-  v[4] += amt; v[5] += 1; if (inYtd) { v[6] += amt; v[7] += 1; }
+  const ti = TIPO.get(r.type || 'Sin tipo');
+  const vk = [ci, pi, yi, mo, ti].join('|');
+  const v = vAgg.get(vk) || [ci, pi, yi, mo, ti, 0, 0, 0, 0];
+  v[5] += amt; v[6] += 1; if (inYtd) { v[7] += amt; v[8] += 1; }
   vAgg.set(vk, v);
   if (amt > 0) {
-    const li = CLI.get(r.account), ck = [li, ci, pi, yi].join('|');
-    const c = cAgg.get(ck) || [li, ci, pi, yi, 0, 0];
-    c[4] += amt; if (inYtd) c[5] += amt;
+    const li = CLI.get(r.account), ck = [li, ci, pi, yi, ti].join('|');
+    const c = cAgg.get(ck) || [li, ci, pi, yi, ti, 0, 0];
+    c[5] += amt; if (inYtd) c[6] += amt;
     cAgg.set(ck, c);
   }
 }
-const round = a => a.map((x, i) => (i >= 4 ? Math.round(x) : x));
+const round = a => a.map((x, i) => (i >= 5 ? Math.round(x) : x));
 // ---- sales targets (secret OBJETIVOS, or --objetivos file locally); only for the current year
 let OBJ = null;
 const objIdx = process.argv.indexOf('--objetivos');
@@ -106,7 +113,7 @@ if (objTxt && objTxt.trim()) {
 }
 const RAW = {
   years: YEARS, mesActual: NOW.m,
-  com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list,
+  com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list, tipo: TIPO.list,
   v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round), obj: OBJ,
 };
 
@@ -130,6 +137,7 @@ const html = fill(head)
   + '<script>' + d3 + '</script>\n<script>\nconst RAW = ' + JSON.stringify(RAW).replace(/<\//g, '<\\/') + ';\n' + fill(app) + '</script>\n</body>\n</html>\n';
 fs.mkdirSync(path.join(ROOT, 'dist'), {recursive: true});
 fs.writeFileSync(path.join(ROOT, 'dist/report.html'), html);
+console.log('Tipos de cuenta:', TIPO.list.join(', '));
 console.log(`OK: ${recs.length} oportunidades, ${RAW.v.length} filas de ventas, ${RAW.c.length} filas de clientes. Corte: ${ph.CORTE} ${NOW.y}.`);
 
 // ---- login page: staticrypt's template with the Fiery Inèdit logo and type
