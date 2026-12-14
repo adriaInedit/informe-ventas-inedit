@@ -2,7 +2,9 @@ name: Actualizar informe desde Salesforce
 
 on:
   schedule:
-    - cron: '7 * * * *'   # cada hora (minuto 7, hora UTC)
+    # GitHub no garantiza las ejecuciones programadas (a veces se retrasan o se saltan),
+    # así que se intenta cada 15 minutos para que el informe no se quede sin actualizar
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:       # botón "Run workflow" para actualizar al momento
 
 permissions:
@@ -57,8 +59,31 @@ jobs:
         run: node scripts/encrypt.mjs
 
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+
+      # Publicación con un segundo intento: GitHub a veces responde "The server is busy"
+      - id: upload1
+        continue-on-error: true
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      - if: steps.upload1.outcome == 'failure'
+        run: sleep 45
+      - id: upload2
+        if: steps.upload1.outcome == 'failure'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+          name: github-pages-reintento
+
       - id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ steps.upload1.outcome == 'success' && 'github-pages' || 'github-pages-reintento' }}
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ steps.upload1.outcome == 'success' && 'github-pages' || 'github-pages-reintento' }}
