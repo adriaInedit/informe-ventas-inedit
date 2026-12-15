@@ -45,7 +45,7 @@ const EN = {
     'Account type in Salesforce (Record Type): Manufacturer, Distributor, Client or Other. With the salesperson, region and country filters. Click a type to see only its sales. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).',
   'Tipo de cliente: tipo de registro (Record Type) de la cuenta en Salesforce: Manufacturer, Distributor, Client u Other.':
     'Customer type: the account Record Type in Salesforce: Manufacturer, Distributor, Client or Other.',
-  'Producto': 'Product', 'Todos · escribe para buscar': 'All · type to search', 'Sin producto': 'No product',
+  'Producto': 'Product', 'Todos · buscar…': 'All · search…', 'Sin producto': 'No product',
   'Producto: líneas de producto de cada oportunidad en Salesforce. Con un producto elegido, los importes suman solo sus líneas (los descuentos anotados como línea aparte no se restan), y las operaciones y los clientes, también los nuevos y los perdidos, se refieren solo a ese producto. Lo que no tiene producto en Salesforce aparece como «Sin producto».':
     'Product: product lines of each opportunity in Salesforce. With a product selected, values add up only its lines (discounts entered as a separate line are not subtracted), and deals and customers, including new and lost ones, refer to that product only. Anything with no product in Salesforce shows as "No product".',
   'Todos los tipos': 'All types', 'Sin tipo': 'No type', 'Ventas por tipo': 'Sales by customer type',
@@ -228,7 +228,7 @@ function prodLabel(){
 function renderProd(){
   const lab = document.getElementById('lab-prod'), inp = document.getElementById('sel-prod'), nota = document.getElementById('prod-nota');
   if (!PROD) { lab.hidden = true; nota.hidden = true; document.querySelectorAll('.solo-prod').forEach(e => { e.hidden = true; }); return; }
-  inp.placeholder = T('Todos · escribe para buscar');
+  inp.placeholder = T('Todos · buscar…');
   if (P_.exact && document.activeElement !== inp) inp.value = P_.text = prodName([...P_.set][0]);
   const dl = document.getElementById('dl-prod');
   if (dl.dataset.lang !== LANG) { dl.dataset.lang = LANG;
