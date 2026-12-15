@@ -25,6 +25,7 @@ Los usuarios y sus contraseñas están en el secret `USUARIOS` (Settings → Sec
 ```
 
 - Para añadir o quitar a alguien, edita el secret y lanza la Action. Una contraseña eliminada deja de funcionar en la siguiente publicación.
+- Para cambiar solo la contraseña de alguien sin reescribir toda la lista, crea el secret `USUARIOS_CAMBIOS` con `{"usuario": "contraseña nueva"}` y lanza la Action. Tiene prioridad sobre `USUARIOS`; el usuario ya debe existir allí.
 - El usuario no distingue mayúsculas; la contraseña sí.
 - Usa contraseñas largas (mínimo 12 caracteres, mejor 16 o más): la página cifrada es pública y una contraseña corta se puede adivinar.
 - Si `USUARIOS` no existe, se usa un único usuario `inedit` con la contraseña del secret `PAGE_PASSWORD`.

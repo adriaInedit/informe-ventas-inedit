@@ -55,6 +55,7 @@ jobs:
       - name: Cifrar para cada usuario
         env:
           USUARIOS: ${{ secrets.USUARIOS }}
+          USUARIOS_CAMBIOS: ${{ secrets.USUARIOS_CAMBIOS }}
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
         run: node scripts/encrypt.mjs
 
