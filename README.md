@@ -12,6 +12,10 @@ La GitHub Action `Actualizar informe desde Salesforce` se ejecuta cada hora (y a
 2. Descarga las oportunidades ganadas de los tres últimos años y genera el informe (`scripts/build.mjs`).
 3. Lo cifra para cada usuario (`scripts/encrypt.mjs`) y lo publica en GitHub Pages. Los datos nunca se guardan en el repositorio.
 
+## Filtro por producto
+
+Usa las líneas de producto de cada oportunidad (`OpportunityLineItem`). Se puede elegir un producto de la lista o escribir una o varias palabras (por ejemplo `DTF`) para sumar todos los productos que las contienen. La parte de una venta que no tiene líneas de producto aparece como «Sin producto». Si el usuario de la integración no puede leer los productos, el informe se publica igual, sin este filtro.
+
 ## Usuarios
 
 Los usuarios y sus contraseñas están en el secret `USUARIOS` (Settings → Secrets and variables → Actions), en este formato:

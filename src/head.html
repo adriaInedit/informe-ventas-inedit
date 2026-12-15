@@ -67,8 +67,10 @@ svg text{fill:var(--muted);font-size:12.5px;font-family:var(--font-brand)}
 .empty{color:var(--muted);font-size:14px;margin:var(--space-3) 0}
 .fbar{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-end;margin:0 0 var(--space-8);position:sticky;top:0;z-index:4;border-color:var(--border)}
 .fbar label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--heading);flex:1 1 190px;min-width:0}
-select{font:inherit;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--white);color:var(--ink);width:100%}
-select:focus-visible,.btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+select,.fbar input{font:inherit;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--white);color:var(--ink);width:100%}
+.fbar label[hidden]{display:none}
+.fbar input::placeholder{color:var(--muted);opacity:1}
+select:focus-visible,.fbar input:focus-visible,.btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .btn{display:inline-flex;align-items:center;font:inherit;font-size:16px;font-weight:700;line-height:1.25;padding:10px 24px;border:2px solid var(--heading);border-radius:var(--radius-md);background:transparent;color:var(--heading);cursor:pointer}
 .btn:hover{background:var(--surface-muted)}
 .note{flex-basis:100%;margin:0;font-size:14px;color:var(--muted)}
@@ -140,7 +142,7 @@ td.over{color:var(--down);font-weight:700}
 .linkbtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .secall{flex-basis:auto!important}
 @media print{.sec-body[hidden]{display:block!important}.chev,.secall{display:none}}
-@media (max-width:640px){.fbar{position:static}select{font-size:16px}.card{padding:var(--space-4)}.wrap{padding-left:16px;padding-right:16px}h1{font-size:32px}h2{font-size:26px}.lede{font-size:18px}.k-v{font-size:28px}.wrap{padding-top:var(--space-8)}}
+@media (max-width:640px){.fbar{position:static}select,.fbar input{font-size:16px}.card{padding:var(--space-4)}.wrap{padding-left:16px;padding-right:16px}h1{font-size:32px}h2{font-size:26px}.lede{font-size:18px}.k-v{font-size:28px}.wrap{padding-top:var(--space-8)}}
 @media print{.fbar{position:static}.btn{display:none}.scroll{max-height:none;overflow:visible}}
 </style>
 </head>
@@ -156,9 +158,11 @@ td.over{color:var(--down);font-weight:700}
 <label>Tipo de cliente<select id="sel-tipo" aria-label="Tipo de cliente" data-aria="Tipo de cliente"></select></label>
 <label>Región<select id="sel-reg" aria-label="Región" data-aria="Región"></select></label>
 <label>País<select id="sel-pais" aria-label="País" data-aria="País"></select></label>
+<label id="lab-prod">Producto<input type="search" id="sel-prod" list="dl-prod" autocomplete="off" spellcheck="false" aria-label="Producto" data-aria="Producto"><datalist id="dl-prod"></datalist></label>
 <button type="button" class="btn" id="btn-limpiar">Quitar filtros</button>
 <p class="note secall"><button type="button" class="linkbtn" id="btn-expand">Expandir todo</button> · <button type="button" class="linkbtn" id="btn-collapse">Contraer todo</button></p>
 <p class="note" id="activos">—</p>
+<p class="note" id="prod-nota" hidden></p>
 <p class="note">Haz clic en un comercial, un tipo de cliente, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo. Haz clic en la cabecera de una columna para ordenar la tabla.</p>
 </div>
 
@@ -172,7 +176,7 @@ td.over{color:var(--down);font-weight:700}
 <div id="cambios-block">
 <section class="sec" data-sec="cambios"><span class="eyebrow">Últimos 7 días</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-cambios"><span>Novedades de la semana</span><i class="chev" aria-hidden="true"></i></button></h2></section>
 <div class="sec-body" id="sb-cambios" hidden>
-<p class="sub"><span id="cam-rango">—</span> Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región y país.</p>
+<p class="sub"><span id="cam-rango">—</span> Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región, país y producto.</p>
 <section class="kpis">
 <div class="card"><div class="k-l">Ventas cerradas</div><div class="k-v" data-k="cam:won:eur">—</div><div class="k-d"><span data-k="cam:won_n:int">—</span> operaciones ganadas</div></div>
 <div class="card"><div class="k-l">Oportunidades nuevas</div><div class="k-v" data-k="cam:nuevas_n:int">—</div><div class="k-d"><span data-k="cam:nuevas:eur">—</span> en importe</div></div>
@@ -190,7 +194,7 @@ td.over{color:var(--down);font-weight:700}
 <section class="sec" data-sec="obj"><span class="eyebrow">Objetivos {{OBJ_ANIO}}</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-obj"><span>Estado de los objetivos</span><i class="chev" aria-hidden="true"></i></button></h2></section>
 <div class="sec-body" id="sb-obj" hidden>
 <p class="sub">Ventas ganadas de {{OBJ_ANIO}} frente a la previsión por comercial y mercado. La marca roja indica dónde habría que estar hoy si las ventas se repartieran por igual a lo largo del año ({{RITMO}} del año transcurrido). Haz clic en un comercial para ver solo sus mercados.</p>
-<p class="aviso" id="obj-aviso" hidden>Los objetivos están definidos por comercial y mercado, así que este bloque no aplica el filtro de tipo de cliente, región o país.</p>
+<p class="aviso" id="obj-aviso" hidden>Los objetivos están definidos por comercial y mercado, así que este bloque no aplica el filtro de tipo de cliente, región, país o producto.</p>
 <section class="kpis">
 <div class="card"><div class="k-l">Objetivo {{OBJ_ANIO}}</div><div class="k-v" data-k="obj:objetivo:short">—</div><div class="k-d" id="obj-who">Todos los comerciales con objetivo</div></div>
 <div class="card"><div class="k-l">Vendido en {{OBJ_ANIO}}</div><div class="k-v" data-k="obj:real:short">—</div><div class="k-d"><b data-k="obj:pct:share">—</b> del objetivo</div></div>
@@ -249,7 +253,7 @@ td.over{color:var(--down);font-weight:700}
 <div id="pipe-block" hidden>
 <section class="sec" data-sec="pipe"><span class="eyebrow">Pipeline</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-pipe"><span>Oportunidades abiertas</span><i class="chev" aria-hidden="true"></i></button></h2></section>
 <div class="sec-body" id="sb-pipe" hidden>
-<p class="sub">Oportunidades que todavía no están cerradas (ni ganadas ni perdidas) y cuya fecha de cierre prevista no ha pasado, con los filtros de comercial, tipo de cliente, región y país. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.</p>
+<p class="sub">Oportunidades que todavía no están cerradas (ni ganadas ni perdidas) y cuya fecha de cierre prevista no ha pasado, con los filtros de comercial, tipo de cliente, región, país y producto. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.</p>
 <section class="kpis">
 <div class="card"><div class="k-l">Pipeline abierto</div><div class="k-v" data-k="pipe:total:short">—</div><div class="k-d"><span data-k="pipe:n:int">—</span> oportunidades</div></div>
 <div class="card"><div class="k-l">Pipeline ponderado</div><div class="k-v" data-k="pipe:pond:short">—</div><div class="k-d">Importe × probabilidad</div></div>
@@ -272,6 +276,7 @@ td.over{color:var(--down);font-weight:700}
 <li>Comercial: propietario actual de la oportunidad.</li>
 <li>Tipo de cliente: tipo de registro (Record Type) de la cuenta en Salesforce: Manufacturer, Distributor, Client u Other.</li>
 <li>País: país de facturación de la cuenta, con las variantes unificadas (por ejemplo España, ESPAÑA y Spain como España).</li>
+<li class="solo-prod">Producto: líneas de producto de cada oportunidad en Salesforce. Con un producto elegido, los importes suman solo sus líneas (los descuentos anotados como línea aparte no se restan), y las operaciones y los clientes, también los nuevos y los perdidos, se refieren solo a ese producto. Lo que no tiene producto en Salesforce aparece como «Sin producto».</li>
 <li>Importes en euros tal como figuran en Salesforce, redondeados al euro. Las oportunidades con importe 0 € o negativo (abonos) cuentan en las ventas por comercial y país, pero no en las de clientes.</li>
 <li>Objetivos: previsión de ventas {{OBJ_ANIO}} por comercial y mercado. Cada venta cuenta para el mercado del comercial que la cierra; si ese comercial no tiene objetivo en ese país, cuenta en su línea «Otros». Las ventas de comerciales sin objetivo se indican aparte.</li>
 <li>Oportunidades abiertas: oportunidades de Salesforce que no están cerradas, con su importe, probabilidad y fecha de cierre prevista. No se incluyen las que tienen la fecha de cierre prevista ya vencida.</li>

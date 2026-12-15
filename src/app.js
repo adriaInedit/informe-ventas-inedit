@@ -1,17 +1,18 @@
 // RAW is injected by scripts/build.mjs:
 // {years:[y0,y1,y2], com:[...], pais:[[name, region, iso2]...], cli:[...],
 //  tipo:[account record types], v:[[com, pais, yearIdx, month, tipo, amount, ops, amountYtd, opsYtd]...],
+//  prod:[product names; 0 = no product] | null, lin:[[com, pais, yearIdx, month, tipo, cli, inYtd, [[prod, amount]...]]...] | null,
 //  c:[[cli, com, pais, yearIdx, tipo, amount, amountYtd]...], obj: {...} | null}
 // This file goes through the same {{placeholder}} substitution as head.html.
 const YS = RAW.years, NY = [0, 1, 2];
 const COLS = ['var(--c0)', 'var(--c1)', 'var(--c2)'];
 const V = RAW.v.map(r => ({comercial: RAW.com[r[0]], pais: RAW.pais[r[1]][0], region: RAW.pais[r[1]][1], code: RAW.pais[r[1]][2], y: r[2], mes: r[3], tipo: RAW.tipo[r[4]], importe: r[5], operaciones: r[6], ytd: r[7], ops_ytd: r[8]}));
 const OPP = (RAW.open || []).map(r => ({nombre: r[0], cliente: RAW.cli[r[1]], comercial: RAW.com[r[2]], pais: RAW.pais[r[3]][0], region: RAW.pais[r[3]][1], code: RAW.pais[r[3]][2],
-  tipo: RAW.tipo[r[4]], etapa: RAW.etapas[r[5]], etapaIdx: r[5], importe: r[6], prob: r[7], cierre: r[8] || ''}));
+  tipo: RAW.tipo[r[4]], etapa: RAW.etapas[r[5]], etapaIdx: r[5], importe: r[6], prob: r[7], cierre: r[8] || '', lineas: r[9]}));
 // last 7 days: [name, cli, com, pais, tipo, amount, date, ...extra]
 const CAM = RAW.cambios || null;
 const camRow = r => ({nombre: r[0], cliente: RAW.cli[r[1]], comercial: RAW.com[r[2]], pais: RAW.pais[r[3]][0], region: RAW.pais[r[3]][1], code: RAW.pais[r[3]][2],
-  tipo: RAW.tipo[r[4]], importe: r[5], fecha: r[6], x1: r[7], x2: r[8]});
+  tipo: RAW.tipo[r[4]], importe: r[5], fecha: r[6], x1: r[7], x2: r[8], lineas: r[9]});
 const CW = CAM ? CAM.won.map(camRow) : [], CN = CAM && CAM.nuevas ? CAM.nuevas.map(camRow) : null, CE = CAM && CAM.etapas ? CAM.etapas.map(camRow) : null;
 const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pais: RAW.pais[r[2]][0], region: RAW.pais[r[2]][1], code: RAW.pais[r[2]][2], y: r[3], tipo: RAW.tipo[r[4]], importe: r[5], ytd: r[6]}));
 
@@ -20,8 +21,8 @@ const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pai
 const EN = {
   'Cerrar sesión': 'Sign out', 'Informe de leads': 'Leads report',
   'Últimos 7 días': 'Last 7 days', 'Novedades de la semana': 'This week’s news',
-  'Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región y país.':
-    'Closed sales, new opportunities and opportunities that changed stage in Salesforce, with the salesperson, customer type, region and country filters.',
+  'Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región, país y producto.':
+    'Closed sales, new opportunities and opportunities that changed stage in Salesforce, with the salesperson, customer type, region, country and product filters.',
   'Ventas cerradas': 'Closed sales', 'operaciones ganadas': 'deals won', 'Oportunidades nuevas': 'New opportunities', 'en importe': 'in value',
   'Cambios de etapa': 'Stage changes', 'avanzan ·': 'moved forward ·', 'retroceden ·': 'moved back ·', 'perdidas': 'lost',
   'Fecha de cierre': 'Close date', 'Creada': 'Created', 'Fecha': 'Date', 'Cambio': 'Change',
@@ -44,6 +45,9 @@ const EN = {
     'Account type in Salesforce (Record Type): Manufacturer, Distributor, Client or Other. With the salesperson, region and country filters. Click a type to see only its sales. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).',
   'Tipo de cliente: tipo de registro (Record Type) de la cuenta en Salesforce: Manufacturer, Distributor, Client u Other.':
     'Customer type: the account Record Type in Salesforce: Manufacturer, Distributor, Client or Other.',
+  'Producto': 'Product', 'Todos · escribe para buscar': 'All · type to search', 'Sin producto': 'No product',
+  'Producto: líneas de producto de cada oportunidad en Salesforce. Con un producto elegido, los importes suman solo sus líneas (los descuentos anotados como línea aparte no se restan), y las operaciones y los clientes, también los nuevos y los perdidos, se refieren solo a ese producto. Lo que no tiene producto en Salesforce aparece como «Sin producto».':
+    'Product: product lines of each opportunity in Salesforce. With a product selected, values add up only its lines (discounts entered as a separate line are not subtracted), and deals and customers, including new and lost ones, refer to that product only. Anything with no product in Salesforce shows as "No product".',
   'Todos los tipos': 'All types', 'Sin tipo': 'No type', 'Ventas por tipo': 'Sales by customer type',
   'Quitar filtros': 'Clear filters',
   'Haz clic en un comercial, un tipo de cliente, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo. Haz clic en la cabecera de una columna para ordenar la tabla.':
@@ -57,8 +61,8 @@ const EN = {
   'Objetivos {{OBJ_ANIO}}': 'Targets {{OBJ_ANIO}}', 'Estado de los objetivos': 'Target status',
   'Ventas ganadas de {{OBJ_ANIO}} frente a la previsión por comercial y mercado. La marca roja indica dónde habría que estar hoy si las ventas se repartieran por igual a lo largo del año ({{RITMO}} del año transcurrido). Haz clic en un comercial para ver solo sus mercados.':
     'Won sales in {{OBJ_ANIO}} against the forecast by salesperson and market. The red mark shows where we should be today if sales were spread evenly over the year ({{RITMO}} of the year elapsed). Click a salesperson to see only their markets.',
-  'Los objetivos están definidos por comercial y mercado, así que este bloque no aplica el filtro de tipo de cliente, región o país.':
-    'Targets are set by salesperson and market, so this block does not apply the customer type, region or country filter.',
+  'Los objetivos están definidos por comercial y mercado, así que este bloque no aplica el filtro de tipo de cliente, región, país o producto.':
+    'Targets are set by salesperson and market, so this block does not apply the customer type, region, country or product filter.',
   'Objetivo {{OBJ_ANIO}}': 'Target {{OBJ_ANIO}}', 'Vendido en {{OBJ_ANIO}}': 'Sold in {{OBJ_ANIO}}',
   'del objetivo': 'of target', 'Falta para el objetivo': 'Left to target', 'Hasta el 31 de diciembre': 'Until 31 December',
   'Frente al ritmo esperado ({{RITMO}})': 'Versus expected pace ({{RITMO}})', 'Diferencia en puntos de cumplimiento': 'Difference in percentage points',
@@ -115,8 +119,8 @@ const EN = {
   'Expandir todo': 'Expand all', 'Contraer todo': 'Collapse all',
   // pipeline
   'Pipeline': 'Pipeline', 'Oportunidades abiertas': 'Open opportunities',
-  'Oportunidades que todavía no están cerradas (ni ganadas ni perdidas) y cuya fecha de cierre prevista no ha pasado, con los filtros de comercial, tipo de cliente, región y país. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.':
-    'Opportunities that are not closed yet (neither won nor lost) and whose expected close date has not passed, with the salesperson, customer type, region and country filters. The weighted value multiplies each opportunity by its probability. Click a stage to see only its opportunities in the list.',
+  'Oportunidades que todavía no están cerradas (ni ganadas ni perdidas) y cuya fecha de cierre prevista no ha pasado, con los filtros de comercial, tipo de cliente, región, país y producto. El importe ponderado multiplica cada oportunidad por su probabilidad. Haz clic en una etapa para ver solo sus oportunidades en la lista.':
+    'Opportunities that are not closed yet (neither won nor lost) and whose expected close date has not passed, with the salesperson, customer type, region, country and product filters. The weighted value multiplies each opportunity by its probability. Click a stage to see only its opportunities in the list.',
   'Cierre previsto en los próximos 90 días': 'Expected to close in the next 90 days', 'Próximos 90 días': 'Next 90 days',
   'Pipeline abierto': 'Open pipeline', 'oportunidades': 'opportunities', 'Pipeline ponderado': 'Weighted pipeline', 'Importe × probabilidad': 'Value × probability',
   'Cierre previsto antes de fin de año': 'Expected to close by year end', 'ponderado': 'weighted', 'Con fecha de cierre vencida': 'Past their close date',
@@ -160,7 +164,7 @@ const TEXT_NODES = [];
 function collectText(){
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue;
-    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,.chart,#obj-com,#activos,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango')) continue;
+    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,datalist,.chart,#obj-com,#activos,#prod-nota,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango')) continue;
     TEXT_NODES.push([n, t]); }
 }
 function applyLang(){
@@ -179,8 +183,67 @@ function setF(o){ Object.assign(S, o); render(); }
 function toggle(k, v, extra){ setF(Object.assign({[k]: S[k] === v ? '' : v}, extra || {})); }
 const q = (a, b) => b ? a / b - 1 : null;
 
+// ---------- product filter ----------
+// The box takes a product from the list (exact) or any words ("DTF"): then it adds up every product whose name has them all.
+// With a product chosen, VS/CS are rebuilt from the product lines; without one they are the full data.
+const PROD = RAW.prod || null, LIN = RAW.lin || [];
+const prodName = i => i === 0 ? T('Sin producto') : PROD[i];
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const P_ = {set: null, exact: false, text: ''};   // set: chosen product indexes | null
+let VS = V, CS = C;
+const prodAmount = ls => { let hit = false, a = 0; (ls || []).forEach(l => { if (P_.set.has(l[0])) { hit = true; a += l[1]; } }); return hit ? a : null; };
+// rows of opportunities with their amount limited to the chosen products; those without them are left out
+function scope(rows){
+  if (!P_.set) return rows;
+  return rows.map(r => { const a = prodAmount(r.lineas); return a == null ? null : Object.assign({}, r, {importe: a}); }).filter(Boolean);
+}
+function findProd(text){
+  const t = norm(text); if (!t) return {set: null, exact: false};
+  const names = PROD.map((p, i) => norm(prodName(i)));
+  const ex = names.indexOf(t); if (ex >= 0) return {set: new Set([ex]), exact: true};
+  const words = t.split(' ');
+  return {set: new Set(names.map((n, i) => words.every(w => n.includes(w)) ? i : -1).filter(i => i >= 0)), exact: false};
+}
+function setProd(text){
+  if (!PROD) return;
+  const f = findProd(text);
+  if (P_.text === text.trim() && P_.exact === f.exact) return;
+  Object.assign(P_, f, {text: text.trim()});
+  if (!P_.set) { VS = V; CS = C; }
+  else {
+    VS = []; CS = [];
+    LIN.forEach(r => { const a = prodAmount(r[7]); if (a == null) return;
+      const [pais, region, code] = RAW.pais[r[1]], o = {comercial: RAW.com[r[0]], pais, region, code, y: r[2], tipo: RAW.tipo[r[4]], importe: a, ytd: r[6] ? a : 0};
+      VS.push(Object.assign({mes: r[3], operaciones: 1, ops_ytd: r[6]}, o));
+      if (a > 0) CS.push(Object.assign({cliente: RAW.cli[r[5]]}, o)); });
+  }
+  render();
+}
+function prodLabel(){
+  if (!P_.set) return '';
+  if (P_.exact) return prodName([...P_.set][0]);
+  const n = P_.set.size;
+  return LANG === 'en' ? `products with “${P_.text}” (${n})` : `productos con «${P_.text}» (${n})`;
+}
+function renderProd(){
+  const lab = document.getElementById('lab-prod'), inp = document.getElementById('sel-prod'), nota = document.getElementById('prod-nota');
+  if (!PROD) { lab.hidden = true; nota.hidden = true; document.querySelectorAll('.solo-prod').forEach(e => { e.hidden = true; }); return; }
+  inp.placeholder = T('Todos · escribe para buscar');
+  if (P_.exact && document.activeElement !== inp) inp.value = P_.text = prodName([...P_.set][0]);
+  const dl = document.getElementById('dl-prod');
+  if (dl.dataset.lang !== LANG) { dl.dataset.lang = LANG;
+    dl.replaceChildren(...PROD.map((p, i) => i).filter(i => i || LIN.some(r => r[7].some(l => l[0] === 0))).sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0) || prodName(a).localeCompare(prodName(b), LANG, {numeric: true})).map(i => new Option('', prodName(i)))); }
+  nota.hidden = !P_.set; if (!P_.set) return;
+  if (!P_.set.size) { nota.textContent = LANG === 'en' ? `No product contains “${P_.text}”.` : `Ningún producto contiene «${P_.text}».`; return; }
+  let tot = 0, sin = 0; LIN.forEach(r => { if (r[2] === 2) r[7].forEach(l => { tot += l[1]; if (l[0] === 0) sin += l[1]; }); });
+  const pc = tot > 0 && sin > 0 && !P_.set.has(0) ? F.share(sin / tot) : null;
+  nota.textContent = LANG === 'en'
+    ? 'Values count only the lines of the selected product.' + (pc ? ` ${pc} of ${YS[2]} sales (whole company) have no product in Salesforce, so they cannot show here.` : '')
+    : 'Los importes cuentan solo las líneas del producto elegido.' + (pc ? ` El ${pc} de las ventas de ${YS[2]} (total de la empresa) no tiene producto en Salesforce y no puede aparecer aquí.` : '');
+}
+
 function resumen(){
-  const v = V.filter(r => match(r)), c = C.filter(r => match(r));
+  const v = VS.filter(r => match(r)), c = CS.filter(r => match(r));
   const o = NY.map(i => {
     const vy = v.filter(r => r.y === i), cy = c.filter(r => r.y === i);
     return {anio: i, importe: sum(vy, r => r.importe), operaciones: sum(vy, r => r.operaciones), imp_en: sum(vy, r => r.ytd), ops_en: sum(vy, r => r.ops_ytd),
@@ -195,12 +258,12 @@ function resumen(){
 }
 function mensual(){
   const rows = MESES[LANG].map((n, i) => ({mes: i + 1, nombre_mes: n, v0: 0, v1: 0, v2: 0}));
-  V.forEach(r => { if (match(r)) rows[r.mes - 1]['v' + r.y] += r.importe; });
+  VS.forEach(r => { if (match(r)) rows[r.mes - 1]['v' + r.y] += r.importe; });
   return rows;
 }
 function group(key, extra){
   const m = {};
-  V.forEach(r => { if (!match(r, key)) return;
+  VS.forEach(r => { if (!match(r, key)) return;
     const o = m[r[key]] = m[r[key]] || Object.assign({[key]: r[key], v0: 0, v1: 0, v2: 0, e0: 0, e1: 0, e2: 0, ops2: 0}, extra ? extra(r) : {});
     o['v' + r.y] += r.importe; o['e' + r.y] += r.ytd; if (r.y === 2) o.ops2 += r.operaciones; });
   const rows = Object.values(m).filter(o => o.v0 || o.v1 || o.v2);
@@ -211,13 +274,13 @@ function group(key, extra){
 function lider(rows, key){ const s = rows.map(o => ({c: o[key], code: o.code, inc: o.e2 - o.e1})).sort((a, b) => b.inc - a.inc); return s.length && s[0].inc > 0 ? s[0] : null; }
 function topClientes(){
   const m = {};
-  C.forEach(r => { if (!match(r)) return; const o = m[r.cliente] = m[r.cliente] || {cliente: r.cliente, comercial: r.comercial, tipo: r.tipo, pais: r.pais, code: r.code, v0: 0, v1: 0, v2: 0, e1: 0, e2: 0}; o['v' + r.y] += r.importe; if (r.y > 0) o['e' + r.y] += r.ytd; });
+  CS.forEach(r => { if (!match(r)) return; const o = m[r.cliente] = m[r.cliente] || {cliente: r.cliente, comercial: r.comercial, tipo: r.tipo, pais: r.pais, code: r.code, v0: 0, v1: 0, v2: 0, e1: 0, e2: 0}; o['v' + r.y] += r.importe; if (r.y > 0) o['e' + r.y] += r.ytd; });
   const rows = Object.values(m); rows.forEach(o => { o.total = o.v0 + o.v1 + o.v2; o.var_21 = o.e1 ? o.e2 / o.e1 - 1 : null; });
   return rows.sort((a, b) => b.total - a.total).slice(0, 15);
 }
 function dinamica(){
   const m = {};
-  C.forEach(r => { if (!match(r) || !(r.importe > 0)) return; const o = m[r.cliente] = m[r.cliente] || [0, 0, 0]; o[r.y] += r.importe; });
+  CS.forEach(r => { if (!match(r) || !(r.importe > 0)) return; const o = m[r.cliente] = m[r.cliente] || [0, 0, 0]; o[r.y] += r.importe; });
   const acc = Object.values(m);
   return [1, 2].map(y => { let nN = 0, vN = 0, nR = 0, vR = 0, nL = 0, vL = 0;
     acc.forEach(v => { const prev = y === 1 ? v[0] > 0 : (v[0] > 0 || v[1] > 0);
@@ -271,7 +334,7 @@ function renderObjetivos(){
   const o = objetivos(); const sec = document.getElementById('obj-block');
   if (!o) { sec.hidden = true; return null; }
   sec.hidden = false;
-  document.getElementById('obj-aviso').hidden = !(S.region || S.pais || S.tipo);
+  document.getElementById('obj-aviso').hidden = !(S.region || S.pais || S.tipo || P_.set);
   document.getElementById('obj-who').textContent = S.comercial ? (o.coms.some(c => c.com === S.comercial) ? S.comercial : S.comercial + ' ' + T('(sin objetivo)')) : T('Todos los comerciales con objetivo');
   const box = document.getElementById('obj-com'); box.replaceChildren();
   o.coms.forEach(c => {
@@ -302,7 +365,7 @@ const SP = {etapa: '', todas: false};
 function pipeline(){
   if (!OPP.length) return null;
   const hoy = RAW.hoy, finAnio = YS[2] + '-12-31';
-  const o = OPP.filter(r => match(r) && (!r.cierre || r.cierre >= hoy));
+  const o = scope(OPP).filter(r => match(r) && (!r.cierre || r.cierre >= hoy));
   const pond = r => r.importe * (r.prob == null ? 0 : r.prob / 100);
   const d90 = new Date(Date.UTC(+hoy.slice(0, 4), +hoy.slice(5, 7) - 1, +hoy.slice(8, 10) + 90)).toISOString().slice(0, 10);
   const anio = o.filter(r => r.cierre && r.cierre <= finAnio), prox = o.filter(r => r.cierre && r.cierre <= d90);
@@ -390,7 +453,7 @@ function stageMove(from, to){
 function renderCambios(){
   const blk = document.getElementById('cambios-block');
   if (!CAM) { blk.hidden = true; return null; }
-  const w = CW.filter(r => match(r)), n = CN ? CN.filter(r => match(r)) : [], e = CE ? CE.filter(r => match(r)) : [];
+  const w = scope(CW).filter(r => match(r)), n = CN ? scope(CN).filter(r => match(r)) : [], e = CE ? scope(CE).filter(r => match(r)) : [];
   const moves = e.map(r => stageMove(r.x1, r.x2)[2]);
   const [dy, dm, dd] = CAM.desde.split('-').map(Number), [hy, hm, hd] = RAW.hoy.split('-').map(Number);
   document.getElementById('cam-rango').textContent = LANG === 'en'
@@ -566,7 +629,8 @@ function render(){
   fillSelect(document.getElementById('sel-reg'), regs, S.region, T('Todas las regiones'), v => setF({region: v, pais: ''}), regionName);
   fillSelect(document.getElementById('sel-pais'), paises, S.pais, T('Todos los países'), v => setF({pais: v}), x => paisName(x));
   const act = document.getElementById('activos');
-  const parts = [S.comercial, S.tipo && T(S.tipo), S.region && regionName(S.region), S.pais && paisName(S.pais)].filter(Boolean);
+  const parts = [S.comercial, S.tipo && T(S.tipo), S.region && regionName(S.region), S.pais && paisName(S.pais), prodLabel()].filter(Boolean);
+  renderProd();
   act.replaceChildren(); if (parts.length) { const b = document.createElement('b'); b.textContent = parts.join(' · '); act.append(T('Mostrando solo: '), b); } else act.append(T('Mostrando todos los comerciales, regiones y países.'));
   drawAnual(document.getElementById('ch-anual'), res);
   drawMensual(document.getElementById('ch-mensual'), mensual());
@@ -593,7 +657,12 @@ function setLang(l){
 }
 document.getElementById('opp-more').addEventListener('click', () => { SP.todas = !SP.todas; render(); });
 document.getElementById('btn-salir').addEventListener('click', () => { try { localStorage.removeItem('informe-acceso'); } catch (e) {} location.reload(); });
-document.getElementById('btn-limpiar').addEventListener('click', () => setF({comercial: '', tipo: '', region: '', pais: ''}));
+document.getElementById('btn-limpiar').addEventListener('click', () => { document.getElementById('sel-prod').value = ''; Object.assign(S, {comercial: '', tipo: '', region: '', pais: ''}); if (P_.set) setProd(''); else render(); });
+// picking from the list (or emptying the box) filters at once; free text filters on Enter or when leaving the box
+const inpProd = document.getElementById('sel-prod');
+inpProd.addEventListener('input', () => { if (!inpProd.value.trim() || (PROD && PROD.some((p, i) => prodName(i) === inpProd.value))) setProd(inpProd.value); });
+inpProd.addEventListener('change', () => setProd(inpProd.value));
+inpProd.addEventListener('keydown', e => { if (e.key === 'Enter') setProd(inpProd.value); });
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 // on touch screens there is no "mouse leave": hide any tooltip when the page scrolls or is touched elsewhere
 const hideTips = () => document.querySelectorAll('.tip').forEach(t => { t.hidden = true; });

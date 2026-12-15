@@ -60,7 +60,7 @@ async function sfQuery(sf, variants, label){
       url = j.nextRecordsUrl ? sf.base + j.nextRecordsUrl : null;
     }
     if (ok) {
-      if (variants.length > 1 && !soql.includes('RecordType')) console.log(`Aviso (${label}): no se pudo leer el tipo de cuenta (RecordType):`, lastErr);
+      if (variants[0].includes('RecordType') && !soql.includes('RecordType')) console.log(`Aviso (${label}): no se pudo leer el tipo de cuenta (RecordType):`, lastErr);
       return out;
     }
   }
@@ -72,15 +72,15 @@ const variants = (fields, where) => [
   `SELECT ${fields}, convertCurrency(Amount) FROM Opportunity ${where}`,
   `SELECT ${fields}, Amount FROM Opportunity ${where}`,
 ];
-const common = r => ({name: r.Name || '', owner: r.Owner?.Name || 'Sin propietario', account: r.Account?.Name || 'Sin cuenta', country: r.Account?.BillingCountry || '',
+const common = r => ({id: r.Id || null, name: r.Name || '', owner: r.Owner?.Name || 'Sin propietario', account: r.Account?.Name || 'Sin cuenta', country: r.Account?.BillingCountry || '',
   type: r.Account?.RecordType?.Name || 'Sin tipo', closeDate: r.CloseDate, amount: r.Amount ?? r.expr0 ?? 0});
 const chunks = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, n + i)); return out; };
 async function sfData(){
   const sf = await sfLogin();
   // account type comes from the Account record type (Client, Distributor, Manufacturer, Other)
-  const won = await sfQuery(sf, variants('Name, Owner.Name, Account.Name, Account.BillingCountry, CloseDate',
+  const won = await sfQuery(sf, variants('Id, Name, Owner.Name, Account.Name, Account.BillingCountry, CloseDate',
     `WHERE IsWon = true AND CloseDate >= ${YEARS[0]}-01-01 AND CloseDate <= ${YEARS[2]}-12-31`), 'ganadas');
-  const open = await sfQuery(sf, variants('Name, Owner.Name, Account.Name, Account.BillingCountry, StageName, Probability, CloseDate',
+  const open = await sfQuery(sf, variants('Id, Name, Owner.Name, Account.Name, Account.BillingCountry, StageName, Probability, CloseDate',
     'WHERE IsClosed = false'), 'abiertas');
   let stages = [], stageInfo = {};
   try {
@@ -92,7 +92,7 @@ async function sfData(){
   // ---- what changed in the last 7 days
   let nuevas = null;
   try {
-    nuevas = (await sfQuery(sf, variants('Name, Owner.Name, Account.Name, Account.BillingCountry, StageName, CloseDate, CreatedDate',
+    nuevas = (await sfQuery(sf, variants('Id, Name, Owner.Name, Account.Name, Account.BillingCountry, StageName, CloseDate, CreatedDate',
       `WHERE CreatedDate >= ${SINCE}`), 'nuevas')).map(r => Object.assign(opp(r), {created: madridDate(r.CreatedDate)}));
   } catch (e) { console.log('Aviso: no se pudieron leer las oportunidades nuevas.'); }
   let etapas = null;
@@ -113,7 +113,26 @@ async function sfData(){
       prev = h;
     }
   } catch (e) { console.log('Aviso: no se pudo leer el historial de etapas (OpportunityHistory).'); }
-  return {won: won.map(common), open: open.map(r => Object.assign(opp(r), {prob: r.Probability ?? null})), stages, stageInfo, nuevas, etapas};
+  const out = {won: won.map(common), open: open.map(r => Object.assign(opp(r), {prob: r.Probability ?? null})), stages, stageInfo, nuevas, etapas, productos: false};
+  // ---- product lines of each opportunity (OpportunityLineItem), for the product filter. Without them the report is published without that filter.
+  try {
+    const all = [...out.won, ...out.open, ...(nuevas || []), ...(etapas || [])];
+    const lines = new Map();
+    const read = async where => (await sfQuery(sf, ['convertCurrency(TotalPrice)', 'TotalPrice'].map(f =>
+      `SELECT Id, OpportunityId, Product2.Name, ${f} FROM OpportunityLineItem WHERE ${where}`), 'productos')).forEach(l => {
+        if (!lines.has(l.OpportunityId)) lines.set(l.OpportunityId, new Map());
+        lines.get(l.OpportunityId).set(l.Id, [l.Product2?.Name || '', l.TotalPrice ?? l.expr0 ?? 0]); });
+    await read(`Opportunity.IsWon = true AND Opportunity.CloseDate >= ${YEARS[0]}-01-01 AND Opportunity.CloseDate <= ${YEARS[2]}-12-31`);
+    await read('Opportunity.IsClosed = false');
+    // the week's news can also hold lost opportunities, not covered by the two queries above
+    const main = new Set([...out.won, ...out.open].map(r => r.id));
+    const rest = [...new Set(all.map(r => r.id).filter(id => id && !main.has(id)))];
+    for (const part of chunks(rest, 150)) await read(`OpportunityId IN (${part.map(id => `'${id}'`).join(',')})`);
+    if (!lines.size) throw new Error('Salesforce no ha devuelto ninguna línea de producto');
+    all.forEach(r => { r.lines = [...(lines.get(r.id) || new Map()).values()]; });
+    out.productos = true;
+  } catch (e) { console.log('Aviso: no se pudieron leer los productos; el informe se publica sin el filtro por producto.', e.message); }
+  return out;
 }
 
 // ---- countries
@@ -137,6 +156,23 @@ if (!recs.length) throw new Error('Salesforce no ha devuelto oportunidades; no p
 
 const idx = () => { const m = new Map(), list = []; return {list, get(k){ if (!m.has(k)) { m.set(k, list.length); list.push(k); } return m.get(k); }}; };
 const COM = idx(), PAIS = idx(), CLI = idx(), TIPO = idx();
+// ---- products. Each opportunity becomes a list of [product index, amount]; index 0 is "no product".
+// Whatever part of the opportunity amount is not explained by its lines goes to "no product", so the lines always add up to the amount.
+const PRODUCTOS = !Array.isArray(SF) && !!SF.productos;
+const PROD = [''], prodIdx = new Map();
+function lineas(r){
+  const m = new Map(); let left = Number(r.amount) || 0;
+  for (const [raw, a] of r.lines || []) {
+    const name = String(raw || '').trim().replace(/\s+/g, ' '), k = name.toLowerCase(), amt = Number(a) || 0;
+    if (!name) continue;
+    if (!prodIdx.has(k)) { prodIdx.set(k, PROD.length); PROD.push(name); }
+    const i = prodIdx.get(k); m.set(i, (m.get(i) || 0) + amt); left -= amt;
+  }
+  if (!m.size || Math.abs(left) >= 1) m.set(0, left);
+  return [...m].map(([i, a]) => [i, Math.round(a * 100) / 100]);
+}
+// won opportunities one by one, only used when a product is chosen: [com, pais, yearIdx, month, tipo, cli, inYtd, lines]
+const LIN = [];
 const vAgg = new Map(), cAgg = new Map();
 for (const r of recs) {
   const [y, mo, d] = r.closeDate.split('-').map(Number);
@@ -150,6 +186,7 @@ for (const r of recs) {
   const v = vAgg.get(vk) || [ci, pi, yi, mo, ti, 0, 0, 0, 0];
   v[5] += amt; v[6] += 1; if (inYtd) { v[7] += amt; v[8] += 1; }
   vAgg.set(vk, v);
+  if (PRODUCTOS) LIN.push([ci, pi, yi, mo, ti, CLI.get(r.account), inYtd ? 1 : 0, lineas(r)]);
   if (amt > 0) {
     const li = CLI.get(r.account), ck = [li, ci, pi, yi, ti].join('|');
     const c = cAgg.get(ck) || [li, ci, pi, yi, ti, 0, 0];
@@ -158,14 +195,14 @@ for (const r of recs) {
   }
 }
 const round = a => a.map((x, i) => (i >= 5 ? Math.round(x) : x));
-// open opportunities, one row each: [name, cli, com, pais, tipo, stageIdx, amount, prob, closeDate]
+// open opportunities, one row each: [name, cli, com, pais, tipo, stageIdx, amount, prob, closeDate, lines]
 const STG = idx(); STAGES.forEach(s => STG.get(s));
 // overdue opportunities (expected close date already past) are left out
 const HOY = `${NOW.y}-${String(NOW.m).padStart(2, '0')}-${String(NOW.d).padStart(2, '0')}`;
 const openRows = OPEN.filter(r => !r.closeDate || r.closeDate >= HOY).map(r => {
   const [pn, reg, cc] = country(r.country);
   return [r.name, CLI.get(r.account), COM.get(r.owner), PAIS.get(pn + '\u0000' + reg + '\u0000' + cc), TIPO.get(r.type || 'Sin tipo'),
-    STG.get(r.stage), Math.round(Number(r.amount) || 0), r.prob == null ? null : Number(r.prob), r.closeDate];
+    STG.get(r.stage), Math.round(Number(r.amount) || 0), r.prob == null ? null : Number(r.prob), r.closeDate, PRODUCTOS ? lineas(r) : null];
 });
 // ---- sales targets (secret OBJETIVOS, or --objetivos file locally); only for the current year
 let OBJ = null;
@@ -179,9 +216,10 @@ if (objTxt && objTxt.trim()) {
     OBJ = {anio: o.anio, ritmo: doy / days, rows: o.objetivos.map(x => ({m: x.mercado, c: x.paises, com: x.comercial, t: x.objetivo}))};
   } else console.log(`Objetivos de ${o.anio} ignorados: el año actual es ${YEARS[2]}.`);
 }
-// ---- what changed in the last 7 days. Rows: [name, cli, com, pais, tipo, amount, date, ...]
+// ---- what changed in the last 7 days. Rows: [name, cli, com, pais, tipo, amount, date, extra1, extra2, lines]
 const base = r => { const [pn, reg, cc] = country(r.country);
   return [r.name || '', CLI.get(r.account), COM.get(r.owner), PAIS.get(pn + '\u0000' + reg + '\u0000' + cc), TIPO.get(r.type || 'Sin tipo'), Math.round(Number(r.amount) || 0)]; };
+const ln = r => (PRODUCTOS ? lineas(r) : null);
 const SI = Array.isArray(SF) ? {} : (SF.stageInfo || {});
 const wonWeek = recs.filter(r => r.closeDate >= DESDE && r.closeDate <= HOY);
 const wonNames = new Set(wonWeek.map(r => r.name + '|' + r.account));
@@ -189,16 +227,17 @@ const CAMBIOS = {
   desde: DESDE,
   // stage names with their Salesforce order and whether they are won / lost
   st: SI,
-  won: wonWeek.map(r => [...base(r), r.closeDate]),
-  nuevas: Array.isArray(SF) || !SF.nuevas ? null : SF.nuevas.map(r => [...base(r), r.created, r.stage, r.closeDate || '']),
+  won: wonWeek.map(r => [...base(r), r.closeDate, null, null, ln(r)]),
+  nuevas: Array.isArray(SF) || !SF.nuevas ? null : SF.nuevas.map(r => [...base(r), r.created, r.stage, r.closeDate || '', ln(r)]),
   // a deal moved to a won stage already shows under sales closed, unless its close date is outside the 7 days
   etapas: Array.isArray(SF) || !SF.etapas ? null : SF.etapas.filter(r => !(SI[r.to]?.won && wonNames.has(r.name + '|' + r.account)))
-    .map(r => [...base(r), r.date, r.from, r.to]),
+    .map(r => [...base(r), r.date, r.from, r.to, ln(r)]),
 };
 const RAW = {
   years: YEARS, mesActual: NOW.m,
   com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list, tipo: TIPO.list, etapas: STG.list, open: openRows, hoy: `${NOW.y}-${String(NOW.m).padStart(2, '0')}-${String(NOW.d).padStart(2, '0')}`,
   v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round), obj: OBJ, cambios: CAMBIOS,
+  prod: PRODUCTOS ? PROD : null, lin: PRODUCTOS ? LIN : null,
 };
 
 const head = fs.readFileSync(path.join(ROOT, 'src/head.html'), 'utf8');
@@ -224,6 +263,7 @@ const html = fill(head)
   + '<script>' + d3 + '</script>\n<script>\nconst RAW = ' + JSON.stringify(RAW).replace(/<\//g, '<\\/') + ';\n' + fill(app) + '</script>\n</body>\n</html>\n';
 fs.mkdirSync(path.join(ROOT, 'dist'), {recursive: true});
 fs.writeFileSync(path.join(ROOT, 'dist/report.html'), html);
+console.log(PRODUCTOS ? `Productos: ${PROD.length - 1} distintos; ${LIN.filter(r => r[7].some(l => l[0])).length} de ${LIN.length} ventas ganadas tienen productos.` : 'Productos: sin datos, filtro oculto.');
 console.log('Tipos de cuenta:', TIPO.list.join(', '));
 console.log(`Abiertas: ${openRows.length} oportunidades (${OPEN.length - openRows.length} vencidas excluidas); etapas: ${STG.list.join(', ')}`);
 console.log(`Últimos 7 días (desde ${DESDE}): ${CAMBIOS.won.length} ventas cerradas, ${CAMBIOS.nuevas ? CAMBIOS.nuevas.length : 'sin datos de'} oportunidades nuevas, ${CAMBIOS.etapas ? CAMBIOS.etapas.length : 'sin datos de'} cambios de etapa.`);
