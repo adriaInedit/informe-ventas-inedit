@@ -9,7 +9,7 @@
 //
 // Environment:
 //   USUARIOS       JSON {"usuario": "contraseña", ...} (GitHub secret)
-//   USUARIOS_CAMBIOS  optional JSON, same format: new passwords for some users of USUARIOS (the rest stay the same)
+//   USUARIOS_CAMBIOS  optional JSON, same format: new users, or new passwords for some users of USUARIOS (the rest stay the same)
 //   PAGE_PASSWORD  used only if USUARIOS is empty: a single user "inedit" with this password
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,19 +34,20 @@ if (raw) {
 const list = Object.entries(users).map(([u, p]) => [String(u).trim().toLowerCase(), String(p)]).filter(([u, p]) => u && p);
 if (!list.length) throw new Error('No hay usuarios: crea el secret USUARIOS (o PAGE_PASSWORD).');
 if (new Set(list.map(x => x[0])).size !== list.length) throw new Error('Hay usuarios repetidos en USUARIOS.');
-// password changes for single users, without having to rewrite the whole USUARIOS secret
+// new users and password changes for single users, without having to rewrite the whole USUARIOS secret
 // (the messages never name the user: the Action logs of a public repo are public)
 const rawChanges = (process.env.USUARIOS_CAMBIOS || '').trim();
 if (rawChanges) {
   let changes;
   try { changes = JSON.parse(rawChanges); } catch (e) { throw new Error('El secret USUARIOS_CAMBIOS no es un JSON válido. Formato: {"usuario": "contraseña nueva"}'); }
+  let added = 0, changed = 0;
   for (const [u, p] of Object.entries(changes)) {
-    const user = list.find(x => x[0] === u.trim().toLowerCase());
-    if (!user) throw new Error('USUARIOS_CAMBIOS contiene un usuario que no existe en USUARIOS: revisa el nombre.');
+    const name = u.trim().toLowerCase(), user = list.find(x => x[0] === name);
+    if (!name) throw new Error('USUARIOS_CAMBIOS contiene un usuario sin nombre.');
     if (typeof p !== 'string' || !p) throw new Error('USUARIOS_CAMBIOS contiene una contraseña vacía o no válida.');
-    user[1] = p;
+    if (user) { user[1] = p; changed++; } else { list.push([name, p]); added++; }
   }
-  console.log(`Contraseñas cambiadas con USUARIOS_CAMBIOS: ${Object.keys(changes).length}.`);
+  console.log(`USUARIOS_CAMBIOS: ${added} usuario(s) añadido(s), ${changed} contraseña(s) cambiada(s).`);
 }
 const weak = list.filter(([, p]) => p.length < 12).length;
 
