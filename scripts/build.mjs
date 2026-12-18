@@ -204,18 +204,26 @@ const openRows = OPEN.filter(r => !r.closeDate || r.closeDate >= HOY).map(r => {
   return [r.name, CLI.get(r.account), COM.get(r.owner), PAIS.get(pn + '\u0000' + reg + '\u0000' + cc), TIPO.get(r.type || 'Sin tipo'),
     STG.get(r.stage), Math.round(Number(r.amount) || 0), r.prob == null ? null : Number(r.prob), r.closeDate, PRODUCTOS ? lineas(r) : null];
 });
-// ---- sales targets (secret OBJETIVOS, or --objetivos file locally); only for the current year
+// ---- sales targets (secret OBJETIVOS, or --objetivos file locally)
+// Targets follow the fiscal year, from 1 March to the end of February: "anio": 2026 means March 2026 – February 2027.
+// An optional "mes_inicio" in the JSON changes the first month (3 = March).
 let OBJ = null;
 const objIdx = process.argv.indexOf('--objetivos');
 const objTxt = objIdx > 0 ? fs.readFileSync(process.argv[objIdx + 1], 'utf8') : process.env.OBJETIVOS;
 if (objTxt && objTxt.trim()) {
   const o = JSON.parse(objTxt);
-  if (o.anio === YEARS[2]) {
-    const start = Date.UTC(NOW.y, 0, 1), days = (Date.UTC(NOW.y + 1, 0, 1) - start) / 864e5;
-    const doy = (Date.UTC(NOW.y, NOW.m - 1, NOW.d) - start) / 864e5 + 1;
-    OBJ = {anio: o.anio, ritmo: doy / days, rows: o.objetivos.map(x => ({m: x.mercado, c: x.paises, com: x.comercial, t: x.objetivo}))};
-  } else console.log(`Objetivos de ${o.anio} ignorados: el año actual es ${YEARS[2]}.`);
+  const m0 = Number(o.mes_inicio) || 3;
+  const fy = NOW.m >= m0 ? NOW.y : NOW.y - 1;              // fiscal year we are in today
+  if (o.anio === fy) {
+    const start = Date.UTC(fy, m0 - 1, 1), end = Date.UTC(fy + 1, m0 - 1, 1);
+    const elapsed = (Date.UTC(NOW.y, NOW.m - 1, NOW.d) - start) / 864e5 + 1;
+    const last = new Date(end - 864e5);
+    OBJ = {anio: o.anio, ini: [fy, m0], ritmo: elapsed / ((end - start) / 864e5),
+      lastDay: [last.getUTCFullYear(), last.getUTCMonth() + 1, last.getUTCDate()],
+      rows: o.objetivos.map(x => ({m: x.mercado, c: x.paises, com: x.comercial, t: x.objetivo}))};
+  } else console.log(`Objetivos de ${o.anio} ignorados: el año fiscal actual es ${fy} (desde ${MESES[m0 - 1]}).`);
 }
+const objPeriodo = l => `${l[OBJ.ini[1] - 1]} ${OBJ.ini[0]} – ${l[OBJ.lastDay[1] - 1]} ${OBJ.lastDay[0]}`;
 // ---- what changed in the last 7 days. Rows: [name, cli, com, pais, tipo, amount, date, extra1, extra2, lines]
 const base = r => { const [pn, reg, cc] = country(r.country);
   return [r.name || '', CLI.get(r.account), COM.get(r.owner), PAIS.get(pn + '\u0000' + reg + '\u0000' + cc), TIPO.get(r.type || 'Sin tipo'), Math.round(Number(r.amount) || 0)]; };
@@ -249,7 +257,12 @@ const FONTFACES = [400, 500, 600, 700, 800].map(w => `@font-face{font-family:"Ex
 const RUTA_LEADS = process.env.LEADS_OK === 'true' ? rutaLeads() : null;
 const ph = {
   ENLACE_LEADS: RUTA_LEADS ? `<a class="linkbtn" href="${RUTA_LEADS}/">Informe de leads</a>` : '',
-  OBJ_ANIO: OBJ ? OBJ.anio : '', RITMO: OBJ ? Math.round(OBJ.ritmo * 100) + ' %' : '',
+  OBJ_ANIO: OBJ ? OBJ.anio : '',
+  OBJ_PERIODO: OBJ ? objPeriodo(MESES) : '', OBJ_PERIODO_EN: OBJ ? objPeriodo(MONTHS) : '',
+  OBJ_MES_INI: OBJ ? MESES[OBJ.ini[1] - 1] : '', OBJ_MES_INI_EN: OBJ ? MONTHS[OBJ.ini[1] - 1] : '',
+  OBJ_FIN: OBJ ? `${OBJ.lastDay[2]} de ${MESES[OBJ.lastDay[1] - 1]} de ${OBJ.lastDay[0]}` : '',
+  OBJ_FIN_EN: OBJ ? `${OBJ.lastDay[2]} ${MONTHS[OBJ.lastDay[1] - 1]} ${OBJ.lastDay[0]}` : '',
+  RITMO: OBJ ? Math.round(OBJ.ritmo * 100) + ' %' : '',
   FONTFACES, LOGO: 'data:image/png;base64,' + asset('fiery-inedit_logo.png'),
   Y0: YEARS[0], Y1: YEARS[1], Y2: YEARS[2],
   Y0S: String(YEARS[0]).slice(2), Y1S: String(YEARS[1]).slice(2), Y2S: String(YEARS[2]).slice(2),

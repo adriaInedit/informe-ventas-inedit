@@ -58,13 +58,13 @@ const EN = {
   'vs {{Y0}}': 'vs {{Y0}}', 'Año base': 'Base year',
   'Operaciones ganadas {{Y2}}': 'Deals won {{Y2}}', 'Ticket medio {{Y2}}': 'Average deal {{Y2}}',
   'Clientes con compra {{Y2}}': 'Customers buying in {{Y2}}', 'Países con venta {{Y2}}': 'Countries with sales {{Y2}}',
-  'Objetivos {{OBJ_ANIO}}': 'Targets {{OBJ_ANIO}}', 'Estado de los objetivos': 'Target status',
-  'Ventas ganadas de {{OBJ_ANIO}} frente a la previsión por comercial y mercado. La marca roja indica dónde habría que estar hoy si las ventas se repartieran por igual a lo largo del año ({{RITMO}} del año transcurrido). Haz clic en un comercial para ver solo sus mercados.':
-    'Won sales in {{OBJ_ANIO}} against the forecast by salesperson and market. The red mark shows where we should be today if sales were spread evenly over the year ({{RITMO}} of the year elapsed). Click a salesperson to see only their markets.',
+  'Objetivos {{OBJ_PERIODO}}': 'Targets {{OBJ_PERIODO_EN}}', 'Estado de los objetivos': 'Target status',
+  'Ventas ganadas del año fiscal ({{OBJ_PERIODO}}) frente a la previsión por comercial y mercado. La marca roja indica dónde habría que estar hoy si las ventas se repartieran por igual a lo largo del año fiscal ({{RITMO}} transcurrido). Haz clic en un comercial para ver solo sus mercados.':
+    'Won sales in the fiscal year ({{OBJ_PERIODO_EN}}) against the forecast by salesperson and market. The red mark shows where we should be today if sales were spread evenly over the fiscal year ({{RITMO}} elapsed). Click a salesperson to see only their markets.',
   'Los objetivos están definidos por comercial y mercado, así que este bloque no aplica el filtro de tipo de cliente, región, país o producto.':
     'Targets are set by salesperson and market, so this block does not apply the customer type, region, country or product filter.',
-  'Objetivo {{OBJ_ANIO}}': 'Target {{OBJ_ANIO}}', 'Vendido en {{OBJ_ANIO}}': 'Sold in {{OBJ_ANIO}}',
-  'del objetivo': 'of target', 'Falta para el objetivo': 'Left to target', 'Hasta el 31 de diciembre': 'Until 31 December',
+  'Objetivo del año fiscal': 'Fiscal-year target', 'Vendido desde el 1 de {{OBJ_MES_INI}}': 'Sold since 1 {{OBJ_MES_INI_EN}}',
+  'del objetivo': 'of target', 'Falta para el objetivo': 'Left to target', 'Hasta el {{OBJ_FIN}}': 'Until {{OBJ_FIN_EN}}',
   'Frente al ritmo esperado ({{RITMO}})': 'Versus expected pace ({{RITMO}})', 'Diferencia en puntos de cumplimiento': 'Difference in percentage points',
   'Por comercial': 'By salesperson', 'Vendido': 'Sold', 'Ritmo esperado hoy': 'Expected pace today', 'Por mercado': 'By market',
   'Mercado': 'Market', 'Objetivo': 'Target', 'Cumplimiento': 'Achievement', 'Falta': 'Left', 'Estado': 'Status',
@@ -102,8 +102,8 @@ const EN = {
     'Country: account billing country, with variants merged (for example España, ESPAÑA and Spain as Spain).',
   'Importes en euros tal como figuran en Salesforce, redondeados al euro. Las oportunidades con importe 0 € o negativo (abonos) cuentan en las ventas por comercial y país, pero no en las de clientes.':
     'Amounts in euros as recorded in Salesforce, rounded to the euro. Opportunities of 0 € or negative (credit notes) count in sales by salesperson and country, but not in customer figures.',
-  'Objetivos: previsión de ventas {{OBJ_ANIO}} por comercial y mercado. Cada venta cuenta para el mercado del comercial que la cierra; si ese comercial no tiene objetivo en ese país, cuenta en su línea «Otros». Las ventas de comerciales sin objetivo se indican aparte.':
-    'Targets: {{OBJ_ANIO}} sales forecast by salesperson and market. Each sale counts towards the market of the salesperson who closes it; if that salesperson has no target for that country, it counts in their "Other" line. Sales by salespeople without a target are shown separately.',
+  'Objetivos: previsión de ventas del año fiscal {{OBJ_PERIODO}} por comercial y mercado; cuentan las ventas ganadas con fecha de cierre dentro de ese periodo. Cada venta cuenta para el mercado del comercial que la cierra; si ese comercial no tiene objetivo en ese país, cuenta en su línea «Otros». Las ventas de comerciales sin objetivo se indican aparte.':
+    'Targets: sales forecast for the fiscal year {{OBJ_PERIODO_EN}} by salesperson and market; won sales with a close date in that period count. Each sale counts towards the market of the salesperson who closes it; if that salesperson has no target for that country, it counts in their "Other" line. Sales by salespeople without a target are shown separately.',
   'Clientes nuevos y perdidos solo miran desde {{Y0}}: un cliente que compró antes y vuelve cuenta como nuevo.':
     'New and lost customers only look back to {{Y0}}: a customer who bought before and comes back counts as new.',
   'Datos de Salesforce actualizados el {{ACTUALIZADO}} · Uso interno de Fiery Inèdit · Confidencial':
@@ -298,7 +298,9 @@ function objetivos(){
   const byCom = {};
   rows.forEach(r => { (byCom[r.com] = byCom[r.com] || []).push(r); });
   const sinObj = {};
-  V.forEach(v => { if (v.y !== 2) return;
+  // fiscal year: from month ini[1] of year ini[0] to the month before, one year later
+  const inFY = v => { const y = YS[v.y]; return (y === O.ini[0] && v.mes >= O.ini[1]) || (y === O.ini[0] + 1 && v.mes < O.ini[1]); };
+  V.forEach(v => { if (!inFY(v)) return;
     const mine = byCom[v.comercial];
     if (!mine) { sinObj[v.comercial] = (sinObj[v.comercial] || 0) + v.importe; return; }
     const r = mine.find(x => x.c && x.c.includes(v.code)) || mine.find(x => !x.c);

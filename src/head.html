@@ -192,14 +192,14 @@ td.over{color:var(--down);font-weight:700}
 
 
 <div id="obj-block" hidden>
-<section class="sec" data-sec="obj"><span class="eyebrow">Objetivos {{OBJ_ANIO}}</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-obj"><span>Estado de los objetivos</span><i class="chev" aria-hidden="true"></i></button></h2></section>
+<section class="sec" data-sec="obj"><span class="eyebrow">Objetivos {{OBJ_PERIODO}}</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-obj"><span>Estado de los objetivos</span><i class="chev" aria-hidden="true"></i></button></h2></section>
 <div class="sec-body" id="sb-obj" hidden>
-<p class="sub">Ventas ganadas de {{OBJ_ANIO}} frente a la previsión por comercial y mercado. La marca roja indica dónde habría que estar hoy si las ventas se repartieran por igual a lo largo del año ({{RITMO}} del año transcurrido). Haz clic en un comercial para ver solo sus mercados.</p>
+<p class="sub">Ventas ganadas del año fiscal ({{OBJ_PERIODO}}) frente a la previsión por comercial y mercado. La marca roja indica dónde habría que estar hoy si las ventas se repartieran por igual a lo largo del año fiscal ({{RITMO}} transcurrido). Haz clic en un comercial para ver solo sus mercados.</p>
 <p class="aviso" id="obj-aviso" hidden>Los objetivos están definidos por comercial y mercado, así que este bloque no aplica el filtro de tipo de cliente, región, país o producto.</p>
 <section class="kpis">
-<div class="card"><div class="k-l">Objetivo {{OBJ_ANIO}}</div><div class="k-v" data-k="obj:objetivo:short">—</div><div class="k-d" id="obj-who">Todos los comerciales con objetivo</div></div>
-<div class="card"><div class="k-l">Vendido en {{OBJ_ANIO}}</div><div class="k-v" data-k="obj:real:short">—</div><div class="k-d"><b data-k="obj:pct:share">—</b> del objetivo</div></div>
-<div class="card"><div class="k-l">Falta para el objetivo</div><div class="k-v" data-k="obj:falta:short">—</div><div class="k-d">Hasta el 31 de diciembre</div></div>
+<div class="card"><div class="k-l">Objetivo del año fiscal</div><div class="k-v" data-k="obj:objetivo:short">—</div><div class="k-d" id="obj-who">Todos los comerciales con objetivo</div></div>
+<div class="card"><div class="k-l">Vendido desde el 1 de {{OBJ_MES_INI}}</div><div class="k-v" data-k="obj:real:short">—</div><div class="k-d"><b data-k="obj:pct:share">—</b> del objetivo</div></div>
+<div class="card"><div class="k-l">Falta para el objetivo</div><div class="k-v" data-k="obj:falta:short">—</div><div class="k-d">Hasta el {{OBJ_FIN}}</div></div>
 <div class="card"><div class="k-l">Frente al ritmo esperado ({{RITMO}})</div><div class="k-v" data-k="obj:ritmo_dif:pp">—</div><div class="k-d">Diferencia en puntos de cumplimiento</div></div>
 </section>
 <div class="objgrid">
@@ -279,7 +279,7 @@ td.over{color:var(--down);font-weight:700}
 <li>País: país de facturación de la cuenta, con las variantes unificadas (por ejemplo España, ESPAÑA y Spain como España).</li>
 <li class="solo-prod">Producto: líneas de producto de cada oportunidad en Salesforce. Con un producto elegido, los importes suman solo sus líneas (los descuentos anotados como línea aparte no se restan), y las operaciones y los clientes, también los nuevos y los perdidos, se refieren solo a ese producto. Lo que no tiene producto en Salesforce aparece como «Sin producto».</li>
 <li>Importes en euros tal como figuran en Salesforce, redondeados al euro. Las oportunidades con importe 0 € o negativo (abonos) cuentan en las ventas por comercial y país, pero no en las de clientes.</li>
-<li>Objetivos: previsión de ventas {{OBJ_ANIO}} por comercial y mercado. Cada venta cuenta para el mercado del comercial que la cierra; si ese comercial no tiene objetivo en ese país, cuenta en su línea «Otros». Las ventas de comerciales sin objetivo se indican aparte.</li>
+<li>Objetivos: previsión de ventas del año fiscal {{OBJ_PERIODO}} por comercial y mercado; cuentan las ventas ganadas con fecha de cierre dentro de ese periodo. Cada venta cuenta para el mercado del comercial que la cierra; si ese comercial no tiene objetivo en ese país, cuenta en su línea «Otros». Las ventas de comerciales sin objetivo se indican aparte.</li>
 <li>Oportunidades abiertas: oportunidades de Salesforce que no están cerradas, con su importe, probabilidad y fecha de cierre prevista. No se incluyen las que tienen la fecha de cierre prevista ya vencida.</li>
 <li>Clientes nuevos y perdidos solo miran desde {{Y0}}: un cliente que compró antes y vuelve cuenta como nuevo.</li>
 </ul></details>
