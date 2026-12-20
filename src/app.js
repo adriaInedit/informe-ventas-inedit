@@ -19,6 +19,8 @@ const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pai
 // ---------- language ----------
 // Static page text is translated text node by text node (key = the Spanish text, trimmed).
 const EN = {
+  'Años fiscales: todo el informe va del 1 de abril al 31 de marzo. «{{Y2}}» es del 1 de abril de {{Y2_INI}} al 31 de marzo de {{Y2_FIN}}.':
+    'Fiscal years: the whole report runs from 1 April to 31 March. "{{Y2}}" is 1 April {{Y2_INI}} to 31 March {{Y2_FIN}}.',
   'Cerrar sesión': 'Sign out', 'Informe de leads': 'Leads report',
   'Últimos 7 días': 'Last 7 days', 'Novedades de la semana': 'This week’s news',
   'Ventas cerradas, oportunidades creadas y oportunidades que han cambiado de etapa en Salesforce, con los filtros de comercial, tipo de cliente, región, país y producto.':
@@ -41,8 +43,8 @@ const EN = {
   'y el país,': 'and the country,',
   'Comercial': 'Salesperson', 'Región': 'Region', 'País': 'Country', 'Tipo de cliente': 'Customer type', 'Tipo': 'Type',
   'Canal': 'Channel', 'Ventas por tipo de cliente': 'Sales by customer type', 'Resumen por tipo de cliente': 'Summary by customer type',
-  'Tipo de cuenta en Salesforce (Record Type): Manufacturer, Distributor, Client u Other. Con los filtros de comercial, región y país. Haz clic en un tipo para ver solo sus ventas. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).':
-    'Account type in Salesforce (Record Type): Manufacturer, Distributor, Client or Other. With the salesperson, region and country filters. Click a type to see only its sales. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).',
+  'Tipo de cuenta en Salesforce (Record Type): Manufacturer, Distributor, Client u Other. Con los filtros de comercial, región y país. Haz clic en un tipo para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (1 abr – {{CORTE_C}}).':
+    'Account type in Salesforce (Record Type): Manufacturer, Distributor, Client or Other. With the salesperson, region and country filters. Click a type to see only its sales. The {{Y2S}} vs {{Y1S}} change compares the same period (1 Apr – {{CORTE_C_EN}}).',
   'Tipo de cliente: tipo de registro (Record Type) de la cuenta en Salesforce: Manufacturer, Distributor, Client u Other.':
     'Customer type: the account Record Type in Salesforce: Manufacturer, Distributor, Client or Other.',
   'Producto': 'Product', 'Todos · buscar…': 'All · search…', 'Sin producto': 'No product',
@@ -73,15 +75,15 @@ const EN = {
     'Value of won opportunities (Closed Won) by close date, with the filters applied. {{Y2}} runs up to {{CORTE_EN}}.',
   'Ventas por año': 'Sales by year', 'Ventas por mes': 'Sales by month',
   'Equipo comercial': 'Sales team', 'Comerciales': 'Salespeople',
-  'Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).':
-    'Sales by opportunity owner, with the region and country filters. Click a salesperson to see only their sales. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).',
+  'Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (1 abr – {{CORTE_C}}).':
+    'Sales by opportunity owner, with the region and country filters. Click a salesperson to see only their sales. The {{Y2S}} vs {{Y1S}} change compares the same period (1 Apr – {{CORTE_C_EN}}).',
   'Ventas por comercial y año': 'Sales by salesperson and year',
-  'Var. {{Y1S}}/{{Y0S}}': 'Change {{Y1S}}/{{Y0S}}', 'Var. {{Y2S}}/{{Y1S}} (mismo periodo)': 'Change {{Y2S}}/{{Y1S}} (same period)',
-  'Var. {{Y2S}}/{{Y1S}}': 'Change {{Y2S}}/{{Y1S}}',
+  'Var. {{Y1S}} vs {{Y0S}}': 'Change {{Y1S}} vs {{Y0S}}', 'Var. {{Y2S}} vs {{Y1S}} (mismo periodo)': 'Change {{Y2S}} vs {{Y1S}} (same period)',
+  'Var. {{Y2S}} vs {{Y1S}}': 'Change {{Y2S}} vs {{Y1S}}',
   'Cuota {{Y2}}': 'Share {{Y2}}', 'Operaciones {{Y2}}': 'Deals {{Y2}}',
   'Mercados': 'Markets', 'Regiones y países': 'Regions and countries',
-  'País de facturación de la cuenta, con el filtro de comercial. Haz clic en una región o un país para filtrar. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).':
-    "Account billing country, with the salesperson filter. Click a region or country to filter. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).",
+  'País de facturación de la cuenta, con el filtro de comercial. Haz clic en una región o un país para filtrar. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (1 abr – {{CORTE_C}}).':
+    "Account billing country, with the salesperson filter. Click a region or country to filter. The {{Y2S}} vs {{Y1S}} change compares the same period (1 Apr – {{CORTE_C_EN}}).",
   'Ventas por región': 'Sales by region', 'Resumen por región': 'Summary by region',
   'Cartera': 'Customer base', 'Clientes': 'Customers',
   'Con todos los filtros aplicados. Nuevos: cuentas que compran por primera vez desde {{Y0}}. Perdidos: cuentas que compraron el año anterior y no este (con lo que facturaron ese año anterior).':
@@ -91,10 +93,10 @@ const EN = {
   'Ventas perdidas (año anterior)': 'Lost sales (previous year)',
   'Top 15 clientes {{Y0}}–{{Y2}}': 'Top 15 customers {{Y0}}–{{Y2}}', 'Cliente': 'Customer',
   'Cómo se han calculado estos datos': 'How these figures are calculated',
-  'Fuente: Salesforce, oportunidades ganadas (IsWon) con fecha de cierre entre el 1 de enero de {{Y0}} y el 31 de diciembre de {{Y2}}, de todos los comerciales y países. Se actualiza automáticamente desde Salesforce.':
-    'Source: Salesforce, won opportunities (IsWon) with a close date between 1 January {{Y0}} and 31 December {{Y2}}, for all salespeople and countries. Updated automatically from Salesforce.',
-  'Mismo periodo: del 1 de enero al {{CORTE}} de cada año, para comparar {{Y2}} con años anteriores de forma justa. Los clientes nuevos y perdidos comparan años completos.':
-    'Same period: 1 January to {{CORTE_EN}} of each year, so {{Y2}} is compared fairly with earlier years. New and lost customers compare full years.',
+  'Fuente: Salesforce, oportunidades ganadas (IsWon) con fecha de cierre entre el 1 de abril de {{Y0_INI}} y el 31 de marzo de {{Y2_FIN}}, de todos los comerciales y países. Se actualiza automáticamente desde Salesforce.':
+    'Source: Salesforce, won opportunities (IsWon) with a close date between 1 April {{Y0_INI}} and 31 March {{Y2_FIN}}, for all salespeople and countries. Updated automatically from Salesforce.',
+  'Mismo periodo: del 1 de abril al {{CORTE}} de cada año fiscal, para comparar {{Y2}} con años anteriores de forma justa. Los clientes nuevos y perdidos comparan años fiscales completos.':
+    'Same period: 1 April to {{CORTE_EN}} of each fiscal year, so {{Y2}} is compared fairly with earlier years. New and lost customers compare full fiscal years.',
   'Filtros: el filtro de comercial afecta a todo menos al gráfico y la tabla de comerciales, que muestran a todos (con el elegido resaltado). Lo mismo ocurre con región y país en sus propias tablas.':
     'Filters: the salesperson filter applies to everything except the salesperson chart and table, which show everyone (with the selected one highlighted). The same goes for region and country in their own tables.',
   'Comercial: propietario actual de la oportunidad.': 'Salesperson: current owner of the opportunity.',
@@ -123,9 +125,9 @@ const EN = {
     'Opportunities that are not closed yet (neither won nor lost) and whose expected close date has not passed, with the salesperson, customer type, region, country and product filters. The weighted value multiplies each opportunity by its probability. Click a stage to see only its opportunities in the list.',
   'Cierre previsto en los próximos 90 días': 'Expected to close in the next 90 days', 'Próximos 90 días': 'Next 90 days',
   'Pipeline abierto': 'Open pipeline', 'oportunidades': 'opportunities', 'Pipeline ponderado': 'Weighted pipeline', 'Importe × probabilidad': 'Value × probability',
-  'Cierre previsto antes de fin de año': 'Expected to close by year end', 'ponderado': 'weighted', 'Con fecha de cierre vencida': 'Past their close date',
+  'Cierre previsto antes de fin del año fiscal': 'Expected to close by fiscal year end', 'ponderado': 'weighted', 'Con fecha de cierre vencida': 'Past their close date',
   'oportunidades por actualizar': 'opportunities to update', 'Cierre previsto por mes': 'Expected close by month', 'Importe': 'Value', 'Ponderado': 'Weighted',
-  'Por etapa': 'By stage', 'Etapa': 'Stage', 'Oportunidades': 'Opportunities', 'Prob. media': 'Avg. prob.', 'Cierre antes de fin de año': 'Closing by year end',
+  'Por etapa': 'By stage', 'Etapa': 'Stage', 'Oportunidades': 'Opportunities', 'Prob. media': 'Avg. prob.', 'Cierre antes de fin del año fiscal': 'Closing by fiscal year end',
   'Vencidas': 'Overdue', 'Lista de oportunidades': 'Opportunity list', 'Ver todas': 'Show all', 'Ver menos': 'Show fewer', 'Oportunidad': 'Opportunity', 'Prob.': 'Prob.',
   'Cierre previsto': 'Expected close', 'Vencida': 'Overdue', 'Más tarde': 'Later', 'Antes': 'Earlier',
   'Oportunidades abiertas: oportunidades de Salesforce que no están cerradas, con su importe, probabilidad y fecha de cierre prevista. No se incluyen las que tienen la fecha de cierre prevista ya vencida.':
@@ -257,7 +259,8 @@ function resumen(){
     var_ops: pr ? q(d.ops_en, pr.ops_en) : null, var_clientes: pr ? q(d.cl_en, pr.cl_en) : null, var_paises: pr ? d.pa_en - pr.pa_en : null}); });
 }
 function mensual(){
-  const rows = MESES[LANG].map((n, i) => ({mes: i + 1, nombre_mes: n, v0: 0, v1: 0, v2: 0}));
+  const FMESES = MESES[LANG].slice(RAW.fs - 1).concat(MESES[LANG].slice(0, RAW.fs - 1));   // fiscal year order, April first
+  const rows = FMESES.map((n, i) => ({mes: i + 1, nombre_mes: n, v0: 0, v1: 0, v2: 0}));
   VS.forEach(r => { if (match(r)) rows[r.mes - 1]['v' + r.y] += r.importe; });
   return rows;
 }
@@ -299,7 +302,7 @@ function objetivos(){
   rows.forEach(r => { (byCom[r.com] = byCom[r.com] || []).push(r); });
   const sinObj = {};
   // fiscal year: from month ini[1] of year ini[0] to the month before, one year later
-  const inFY = v => { const y = YS[v.y]; return (y === O.ini[0] && v.mes >= O.ini[1]) || (y === O.ini[0] + 1 && v.mes < O.ini[1]); };
+  const inFY = v => v.y === 2;   // targets follow the report's fiscal year
   V.forEach(v => { if (!inFY(v)) return;
     const mine = byCom[v.comercial];
     if (!mine) { sinObj[v.comercial] = (sinObj[v.comercial] || 0) + v.importe; return; }
@@ -366,7 +369,7 @@ function renderObjetivos(){
 const SP = {etapa: '', todas: false};
 function pipeline(){
   if (!OPP.length) return null;
-  const hoy = RAW.hoy, finAnio = YS[2] + '-12-31';
+  const hoy = RAW.hoy, finAnio = RAW.fyFin;   // end of the current fiscal year
   const o = scope(OPP).filter(r => match(r) && (!r.cierre || r.cierre >= hoy));
   const pond = r => r.importe * (r.prob == null ? 0 : r.prob / 100);
   const d90 = new Date(Date.UTC(+hoy.slice(0, 4), +hoy.slice(5, 7) - 1, +hoy.slice(8, 10) + 90)).toISOString().slice(0, 10);

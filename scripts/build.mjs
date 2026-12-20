@@ -22,7 +22,17 @@ const MES_C = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov'
 const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
   .formatToParts(new Date()).map(p => [p.type, p.value]));
 const NOW = {y: +parts.year, m: +parts.month, d: +parts.day, hh: parts.hour, mm: parts.minute};
-const YEARS = [NOW.y - 2, NOW.y - 1, NOW.y];
+// Fiscal years run from 1 April to 31 March. A fiscal year is named by the year it starts in
+// (2026 = 1 April 2026 – 31 March 2027) and shown as "2026/27".
+const FS = 4;                                          // first month of the fiscal year
+const FY = NOW.m >= FS ? NOW.y : NOW.y - 1;            // fiscal year we are in today
+const YEARS = [FY - 2, FY - 1, FY];
+const fyOf = (y, m) => (m >= FS ? y : y - 1);          // fiscal year of a calendar month
+const fmOf = m => ((m - FS + 12) % 12) + 1;            // month within the fiscal year (1 = April)
+const FM_NOW = fmOf(NOW.m);
+const fyLabel = y => `${y}/${String(y + 1).slice(2)}`;
+const FY_INI = y => `${y}-${String(FS).padStart(2, '0')}-01`;
+const FY_FIN = y => new Date(Date.UTC(y + 1, FS - 1, 0)).toISOString().slice(0, 10);
 // "what changed": the last 7 days including today, from 00:00 Madrid time
 const ymd = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
 const DESDE = ymd(NOW.y, NOW.m, NOW.d - 6);
@@ -79,7 +89,7 @@ async function sfData(){
   const sf = await sfLogin();
   // account type comes from the Account record type (Client, Distributor, Manufacturer, Other)
   const won = await sfQuery(sf, variants('Id, Name, Owner.Name, Account.Name, Account.BillingCountry, CloseDate',
-    `WHERE IsWon = true AND CloseDate >= ${YEARS[0]}-01-01 AND CloseDate <= ${YEARS[2]}-12-31`), 'ganadas');
+    `WHERE IsWon = true AND CloseDate >= ${FY_INI(YEARS[0])} AND CloseDate <= ${FY_FIN(YEARS[2])}`), 'ganadas');
   const open = await sfQuery(sf, variants('Id, Name, Owner.Name, Account.Name, Account.BillingCountry, StageName, Probability, CloseDate',
     'WHERE IsClosed = false'), 'abiertas');
   let stages = [], stageInfo = {};
@@ -122,7 +132,7 @@ async function sfData(){
       `SELECT Id, OpportunityId, Product2.Name, ${f} FROM OpportunityLineItem WHERE ${where}`), 'productos')).forEach(l => {
         if (!lines.has(l.OpportunityId)) lines.set(l.OpportunityId, new Map());
         lines.get(l.OpportunityId).set(l.Id, [l.Product2?.Name || '', l.TotalPrice ?? l.expr0 ?? 0]); });
-    await read(`Opportunity.IsWon = true AND Opportunity.CloseDate >= ${YEARS[0]}-01-01 AND Opportunity.CloseDate <= ${YEARS[2]}-12-31`);
+    await read(`Opportunity.IsWon = true AND Opportunity.CloseDate >= ${FY_INI(YEARS[0])} AND Opportunity.CloseDate <= ${FY_FIN(YEARS[2])}`);
     await read('Opportunity.IsClosed = false');
     // the week's news can also hold lost opportunities, not covered by the two queries above
     const main = new Set([...out.won, ...out.open].map(r => r.id));
@@ -175,10 +185,11 @@ function lineas(r){
 const LIN = [];
 const vAgg = new Map(), cAgg = new Map();
 for (const r of recs) {
-  const [y, mo, d] = r.closeDate.split('-').map(Number);
-  const yi = YEARS.indexOf(y); if (yi < 0) continue;
+  const [y, m, d] = r.closeDate.split('-').map(Number);
+  const yi = YEARS.indexOf(fyOf(y, m)); if (yi < 0) continue;
+  const mo = fmOf(m);                                  // month within the fiscal year (1 = April)
   const amt = Number(r.amount) || 0;
-  const inYtd = mo < NOW.m || (mo === NOW.m && d <= NOW.d);
+  const inYtd = mo < FM_NOW || (mo === FM_NOW && d <= NOW.d);   // same point of each fiscal year
   const [pn, reg, cc] = country(r.country);
   const ci = COM.get(r.owner), pi = PAIS.get(pn + '\u0000' + reg + '\u0000' + cc);
   const ti = TIPO.get(r.type || 'Sin tipo');
@@ -205,14 +216,13 @@ const openRows = OPEN.filter(r => !r.closeDate || r.closeDate >= HOY).map(r => {
     STG.get(r.stage), Math.round(Number(r.amount) || 0), r.prob == null ? null : Number(r.prob), r.closeDate, PRODUCTOS ? lineas(r) : null];
 });
 // ---- sales targets (secret OBJETIVOS, or --objetivos file locally)
-// Targets follow the fiscal year, from 1 March to the end of February: "anio": 2026 means March 2026 – February 2027.
-// An optional "mes_inicio" in the JSON changes the first month (3 = March).
+// Targets follow the fiscal year (1 April – 31 March): "anio": 2026 means April 2026 – March 2027.
 let OBJ = null;
 const objIdx = process.argv.indexOf('--objetivos');
 const objTxt = objIdx > 0 ? fs.readFileSync(process.argv[objIdx + 1], 'utf8') : process.env.OBJETIVOS;
 if (objTxt && objTxt.trim()) {
   const o = JSON.parse(objTxt);
-  const m0 = Number(o.mes_inicio) || 3;
+  const m0 = FS;                                    // targets follow the same fiscal year as the report
   const fy = NOW.m >= m0 ? NOW.y : NOW.y - 1;              // fiscal year we are in today
   if (o.anio === fy) {
     const start = Date.UTC(fy, m0 - 1, 1), end = Date.UTC(fy + 1, m0 - 1, 1);
@@ -242,7 +252,7 @@ const CAMBIOS = {
     .map(r => [...base(r), r.date, r.from, r.to, ln(r)]),
 };
 const RAW = {
-  years: YEARS, mesActual: NOW.m,
+  years: YEARS.map(fyLabel), fy: YEARS, fs: FS, fyFin: FY_FIN(YEARS[2]), mesActual: FM_NOW,
   com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list, tipo: TIPO.list, etapas: STG.list, open: openRows, hoy: `${NOW.y}-${String(NOW.m).padStart(2, '0')}-${String(NOW.d).padStart(2, '0')}`,
   v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round), obj: OBJ, cambios: CAMBIOS,
   prod: PRODUCTOS ? PROD : null, lin: PRODUCTOS ? LIN : null,
@@ -264,8 +274,9 @@ const ph = {
   OBJ_FIN_EN: OBJ ? `${OBJ.lastDay[2]} ${MONTHS[OBJ.lastDay[1] - 1]} ${OBJ.lastDay[0]}` : '',
   RITMO: OBJ ? Math.round(OBJ.ritmo * 100) + ' %' : '',
   FONTFACES, LOGO: 'data:image/png;base64,' + asset('fiery-inedit_logo.png'),
-  Y0: YEARS[0], Y1: YEARS[1], Y2: YEARS[2],
-  Y0S: String(YEARS[0]).slice(2), Y1S: String(YEARS[1]).slice(2), Y2S: String(YEARS[2]).slice(2),
+  Y0: fyLabel(YEARS[0]), Y1: fyLabel(YEARS[1]), Y2: fyLabel(YEARS[2]),
+  Y0S: fyLabel(YEARS[0]).slice(2), Y1S: fyLabel(YEARS[1]).slice(2), Y2S: fyLabel(YEARS[2]).slice(2),
+  Y0_INI: YEARS[0], Y2_INI: YEARS[2], Y2_FIN: YEARS[2] + 1,
   CORTE: `${NOW.d} de ${MESES[NOW.m - 1]}`, CORTE_C: `${NOW.d} ${MES_C[NOW.m - 1]}`,
   CORTE_EN: `${NOW.d} ${MONTHS[NOW.m - 1]}`, CORTE_C_EN: `${NOW.d} ${MONTHS[NOW.m - 1].slice(0, 3)}`,
   ACTUALIZADO_EN: `${String(NOW.d).padStart(2, '0')}/${String(NOW.m).padStart(2, '0')}/${NOW.y} at ${NOW.hh}:${NOW.mm}`,
