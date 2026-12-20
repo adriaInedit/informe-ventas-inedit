@@ -69,6 +69,7 @@ svg text{fill:var(--muted);font-size:12.5px;font-family:var(--font-brand)}
 .fbar label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--heading);flex:1 1 190px;min-width:0}
 select,.fbar input{font:inherit;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--white);color:var(--ink);width:100%}
 .fbar label[hidden]{display:none}
+.fbar label.fdate{flex:0 1 175px}
 .fbar select,.fbar input{box-sizing:border-box;height:44px}
 .fbar input::placeholder{color:var(--muted);opacity:1}
 select:focus-visible,.fbar input:focus-visible,.btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -152,24 +153,28 @@ td.over{color:var(--down);font-weight:700}
 <div class="wrap">
 <span class="eyebrow">Informe comercial · Uso interno</span>
 <h1>Evolución de las ventas {{Y0}}–{{Y2}}</h1>
-<p class="lede">En {{Y2}} se llevan <b data-k="resumen:importe:2:short">—</b> en ventas ganadas (hasta el {{CORTE}}): <b data-k="resumen:crec_en:2:pct">—</b> frente al mismo periodo de {{Y1}} y <b data-k="resumen:crec_en_2a:2:pct">—</b> frente al de {{Y0}}. El comercial que más sube en importe es <b data-k="lider_com">—</b> y el país, <b data-k="lider_pais">—</b>.</p>
+<p class="lede">En {{Y2}} se llevan <b data-k="resumen:imp_en:2:short">—</b> en ventas ganadas (<span class="per" data-per="l"></span>): <b data-k="resumen:crec_en:2:pct">—</b> frente al mismo periodo de {{Y1}} y <b data-k="resumen:crec_en_2a:2:pct">—</b> frente al de {{Y0}}. El comercial que más sube en importe es <b data-k="lider_com">—</b> y el país, <b data-k="lider_pais">—</b>.</p>
 
 <div class="card fbar" role="region" aria-label="Filtros" data-aria="Filtros">
 <label>Comercial<select id="sel-com" aria-label="Comercial" data-aria="Comercial"></select></label>
 <label>Tipo de cliente<select id="sel-tipo" aria-label="Tipo de cliente" data-aria="Tipo de cliente"></select></label>
 <label>Región<select id="sel-reg" aria-label="Región" data-aria="Región"></select></label>
 <label>País<select id="sel-pais" aria-label="País" data-aria="País"></select></label>
+<label class="fdate">Comparar del<input type="date" id="per-desde" min="{{FY_DESDE}}" max="{{FY_HASTA}}" value="{{FY_DESDE}}" aria-label="Comparar del" data-aria="Comparar del"></label>
+<label class="fdate">al<input type="date" id="per-hasta" min="{{FY_DESDE}}" max="{{FY_HASTA}}" value="{{HOY_ISO}}" aria-label="Comparar al" data-aria="Comparar al"></label>
 <label id="lab-prod">Producto<input type="search" id="sel-prod" list="dl-prod" autocomplete="off" spellcheck="false" aria-label="Producto" data-aria="Producto"><datalist id="dl-prod"></datalist></label>
 <button type="button" class="btn" id="btn-limpiar">Quitar filtros</button>
+<button type="button" class="btn" id="btn-excel">Exportar a Excel</button>
 <p class="note secall"><button type="button" class="linkbtn" id="btn-expand">Expandir todo</button> · <button type="button" class="linkbtn" id="btn-collapse">Contraer todo</button></p>
 <p class="note" id="activos">—</p>
+<p class="note">Las fechas de «Comparar» se aplican igual a cada año fiscal ({{Y2}}, {{Y1}} y {{Y0}}) en todas las comparativas «mismo periodo».</p>
 <p class="note" id="prod-nota" hidden></p>
 <p class="note">Haz clic en un comercial, un tipo de cliente, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo. Haz clic en la cabecera de una columna para ordenar la tabla.</p>
 </div>
 
 
 <section class="kpis">
-<div class="card"><div class="k-l">Ventas ganadas {{Y2}} (hasta hoy, {{CORTE_C}})</div><div class="k-v" data-k="resumen:importe:2:short">—</div><div class="k-d"><span data-k="resumen:crec_en:2:pct">—</span> vs mismo periodo {{Y1}}</div></div>
+<div class="card"><div class="k-l">Ventas ganadas {{Y2}} (<span class="per" data-per="c"></span>)</div><div class="k-v" data-k="resumen:imp_en:2:short">—</div><div class="k-d"><span data-k="resumen:crec_en:2:pct">—</span> vs mismo periodo {{Y1}}</div></div>
 <div class="card"><div class="k-l">Ventas ganadas {{Y1}}</div><div class="k-v" data-k="resumen:importe:1:short">—</div><div class="k-d"><span data-k="resumen:crec_total:1:pct">—</span> vs {{Y0}}</div></div>
 <div class="card"><div class="k-l">Ventas ganadas {{Y0}}</div><div class="k-v" data-k="resumen:importe:0:short">—</div><div class="k-d">Año base</div></div>
 </section>
@@ -220,14 +225,14 @@ td.over{color:var(--down);font-weight:700}
 </div>
 <section class="sec" data-sec="com"><span class="eyebrow">Equipo comercial</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-com"><span>Comerciales</span><i class="chev" aria-hidden="true"></i></button></h2></section>
 <div class="sec-body" id="sb-com" hidden>
-<p class="sub">Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (1 abr – {{CORTE_C}}).</p>
+<p class="sub">Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (<span class="per" data-per="r"></span>).</p>
 <div class="card"><h3>Ventas por comercial y año</h3><div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div><div class="chart" id="ch-com"></div></div>
 <div class="card tw mt"><table><thead><tr><th>Comercial</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y1S}} vs {{Y0S}}</th><th>Var. {{Y2S}} vs {{Y1S}} (mismo periodo)</th><th>Cuota {{Y2}}</th><th>Operaciones {{Y2}}</th><th>Ticket medio {{Y2}}</th></tr></thead><tbody id="t-com"></tbody></table></div>
 
 </div>
 <section class="sec" data-sec="tipo"><span class="eyebrow">Canal</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-tipo"><span>Tipo de cliente</span><i class="chev" aria-hidden="true"></i></button></h2></section>
 <div class="sec-body" id="sb-tipo" hidden>
-<p class="sub">Tipo de cuenta en Salesforce (Record Type): Manufacturer, Distributor, Client u Other. Con los filtros de comercial, región y país. Haz clic en un tipo para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (1 abr – {{CORTE_C}}).</p>
+<p class="sub">Tipo de cuenta en Salesforce (Record Type): Manufacturer, Distributor, Client u Other. Con los filtros de comercial, región y país. Haz clic en un tipo para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (<span class="per" data-per="r"></span>).</p>
 <div class="grid2">
 <div class="card"><h3>Ventas por tipo de cliente</h3><div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div><div class="chart" id="ch-tipo"></div></div>
 <div class="card tw"><h3>Resumen por tipo de cliente</h3><table><thead><tr><th>Tipo</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y2S}} vs {{Y1S}}</th><th>Cuota {{Y2}}</th><th>Operaciones {{Y2}}</th><th>Ticket medio {{Y2}}</th></tr></thead><tbody id="t-tipo"></tbody></table></div>
@@ -236,7 +241,7 @@ td.over{color:var(--down);font-weight:700}
 </div>
 <section class="sec" data-sec="mer"><span class="eyebrow">Mercados</span><h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="false" aria-controls="sb-mer"><span>Regiones y países</span><i class="chev" aria-hidden="true"></i></button></h2></section>
 <div class="sec-body" id="sb-mer" hidden>
-<p class="sub">País de facturación de la cuenta, con el filtro de comercial. Haz clic en una región o un país para filtrar. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (1 abr – {{CORTE_C}}).</p>
+<p class="sub">País de facturación de la cuenta, con el filtro de comercial. Haz clic en una región o un país para filtrar. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (<span class="per" data-per="r"></span>).</p>
 <div class="grid2">
 <div class="card"><h3>Ventas por región</h3><div class="legend"><span><i class="sw" style="background:var(--c0)"></i>{{Y0}}</span><span><i class="sw" style="background:var(--c1)"></i>{{Y1}}</span><span><i class="sw" style="background:var(--c2)"></i>{{Y2}}</span></div><div class="chart" id="ch-reg"></div></div>
 <div class="card tw"><h3>Resumen por región</h3><table><thead><tr><th>Región</th><th>{{Y0}}</th><th>{{Y1}}</th><th>{{Y2}}</th><th>Var. {{Y2S}} vs {{Y1S}}</th><th>Cuota {{Y2}}</th></tr></thead><tbody id="t-reg"></tbody></table></div>
@@ -273,7 +278,7 @@ td.over{color:var(--down);font-weight:700}
 <details><summary>Cómo se han calculado estos datos</summary><ul>
 <li>Años fiscales: todo el informe va del 1 de abril al 31 de marzo. «{{Y2}}» es del 1 de abril de {{Y2_INI}} al 31 de marzo de {{Y2_FIN}}.</li>
 <li>Fuente: Salesforce, oportunidades ganadas (IsWon) con fecha de cierre entre el 1 de abril de {{Y0_INI}} y el 31 de marzo de {{Y2_FIN}}, de todos los comerciales y países. Se actualiza automáticamente desde Salesforce.</li>
-<li>Mismo periodo: del 1 de abril al {{CORTE}} de cada año fiscal, para comparar {{Y2}} con años anteriores de forma justa. Los clientes nuevos y perdidos comparan años fiscales completos.</li>
+<li>Mismo periodo: las mismas fechas en cada año fiscal, para comparar {{Y2}} con años anteriores de forma justa. Por defecto, del 1 de abril hasta hoy; se puede cambiar con «Comparar del … al …» en los filtros. Los clientes nuevos y perdidos y las ventas por año comparan años fiscales completos.</li>
 <li>Filtros: el filtro de comercial afecta a todo menos al gráfico y la tabla de comerciales, que muestran a todos (con el elegido resaltado). Lo mismo ocurre con región y país en sus propias tablas.</li>
 <li>Comercial: propietario actual de la oportunidad.</li>
 <li>Tipo de cliente: tipo de registro (Record Type) de la cuenta en Salesforce: Manufacturer, Distributor, Client u Other.</li>

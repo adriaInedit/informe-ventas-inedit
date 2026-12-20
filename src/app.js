@@ -19,6 +19,8 @@ const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pai
 // ---------- language ----------
 // Static page text is translated text node by text node (key = the Spanish text, trimmed).
 const EN = {
+  'Exportar a Excel': 'Export to Excel', 'Actualizado': 'Updated', 'Filtros': 'Filters', 'Comparación «mismo periodo»': '"Same period" comparison',
+  'Años fiscales': 'Fiscal years', 'Del 1 de abril al 31 de marzo': '1 April to 31 March', 'Fuente': 'Source', 'Hojas de este archivo': 'Sheets in this file', 'Información': 'Information', 'Informe de ventas': 'Sales report',
   'Años fiscales: todo el informe va del 1 de abril al 31 de marzo. «{{Y2}}» es del 1 de abril de {{Y2_INI}} al 31 de marzo de {{Y2_FIN}}.':
     'Fiscal years: the whole report runs from 1 April to 31 March. "{{Y2}}" is 1 April {{Y2_INI}} to 31 March {{Y2_FIN}}.',
   'Cerrar sesión': 'Sign out', 'Informe de leads': 'Leads report',
@@ -37,14 +39,14 @@ const EN = {
   'Informe comercial · Uso interno': 'Sales report · Internal use',
   'Evolución de las ventas {{Y0}}–{{Y2}}': 'Sales performance {{Y0}}–{{Y2}}',
   'En {{Y2}} se llevan': 'So far in {{Y2}}, won sales total',
-  'en ventas ganadas (hasta el {{CORTE}}):': '(up to {{CORTE_EN}}):',
+  'en ventas ganadas (': '(',
   'frente al mismo periodo de {{Y1}} y': 'versus the same period of {{Y1}} and',
   'frente al de {{Y0}}. El comercial que más sube en importe es': 'versus {{Y0}}. The salesperson growing most in value is',
   'y el país,': 'and the country,',
   'Comercial': 'Salesperson', 'Región': 'Region', 'País': 'Country', 'Tipo de cliente': 'Customer type', 'Tipo': 'Type',
   'Canal': 'Channel', 'Ventas por tipo de cliente': 'Sales by customer type', 'Resumen por tipo de cliente': 'Summary by customer type',
-  'Tipo de cuenta en Salesforce (Record Type): Manufacturer, Distributor, Client u Other. Con los filtros de comercial, región y país. Haz clic en un tipo para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (1 abr – {{CORTE_C}}).':
-    'Account type in Salesforce (Record Type): Manufacturer, Distributor, Client or Other. With the salesperson, region and country filters. Click a type to see only its sales. The {{Y2S}} vs {{Y1S}} change compares the same period (1 Apr – {{CORTE_C_EN}}).',
+  'Tipo de cuenta en Salesforce (Record Type): Manufacturer, Distributor, Client u Other. Con los filtros de comercial, región y país. Haz clic en un tipo para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (':
+    'Account type in Salesforce (Record Type): Manufacturer, Distributor, Client or Other. With the salesperson, region and country filters. Click a type to see only its sales. The {{Y2S}} vs {{Y1S}} change compares the same period (',
   'Tipo de cliente: tipo de registro (Record Type) de la cuenta en Salesforce: Manufacturer, Distributor, Client u Other.':
     'Customer type: the account Record Type in Salesforce: Manufacturer, Distributor, Client or Other.',
   'Producto': 'Product', 'Todos · buscar…': 'All · search…', 'Sin producto': 'No product',
@@ -54,7 +56,7 @@ const EN = {
   'Quitar filtros': 'Clear filters',
   'Haz clic en un comercial, un tipo de cliente, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo. Haz clic en la cabecera de una columna para ordenar la tabla.':
     'Click a salesperson, customer type, region or country (in the charts or tables) to filter the whole report. Click again to remove it. Click a column header to sort a table.',
-  'Ventas ganadas {{Y2}} (hasta hoy, {{CORTE_C}})': 'Won sales {{Y2}} (to today, {{CORTE_C_EN}})',
+  'Ventas ganadas {{Y2}} (': 'Won sales {{Y2}} (',
   'vs mismo periodo {{Y1}}': 'vs same period {{Y1}}',
   'Ventas ganadas {{Y1}}': 'Won sales {{Y1}}', 'Ventas ganadas {{Y0}}': 'Won sales {{Y0}}',
   'vs {{Y0}}': 'vs {{Y0}}', 'Año base': 'Base year',
@@ -75,15 +77,15 @@ const EN = {
     'Value of won opportunities (Closed Won) by close date, with the filters applied. {{Y2}} runs up to {{CORTE_EN}}.',
   'Ventas por año': 'Sales by year', 'Ventas por mes': 'Sales by month',
   'Equipo comercial': 'Sales team', 'Comerciales': 'Salespeople',
-  'Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (1 abr – {{CORTE_C}}).':
-    'Sales by opportunity owner, with the region and country filters. Click a salesperson to see only their sales. The {{Y2S}} vs {{Y1S}} change compares the same period (1 Apr – {{CORTE_C_EN}}).',
+  'Ventas por propietario de la oportunidad, con los filtros de región y país. Haz clic en un comercial para ver solo sus ventas. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (':
+    'Sales by opportunity owner, with the region and country filters. Click a salesperson to see only their sales. The {{Y2S}} vs {{Y1S}} change compares the same period (',
   'Ventas por comercial y año': 'Sales by salesperson and year',
   'Var. {{Y1S}} vs {{Y0S}}': 'Change {{Y1S}} vs {{Y0S}}', 'Var. {{Y2S}} vs {{Y1S}} (mismo periodo)': 'Change {{Y2S}} vs {{Y1S}} (same period)',
   'Var. {{Y2S}} vs {{Y1S}}': 'Change {{Y2S}} vs {{Y1S}}',
   'Cuota {{Y2}}': 'Share {{Y2}}', 'Operaciones {{Y2}}': 'Deals {{Y2}}',
   'Mercados': 'Markets', 'Regiones y países': 'Regions and countries',
-  'País de facturación de la cuenta, con el filtro de comercial. Haz clic en una región o un país para filtrar. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (1 abr – {{CORTE_C}}).':
-    "Account billing country, with the salesperson filter. Click a region or country to filter. The {{Y2S}} vs {{Y1S}} change compares the same period (1 Apr – {{CORTE_C_EN}}).",
+  'País de facturación de la cuenta, con el filtro de comercial. Haz clic en una región o un país para filtrar. La variación {{Y2S}} vs {{Y1S}} compara el mismo periodo (':
+    "Account billing country, with the salesperson filter. Click a region or country to filter. The {{Y2S}} vs {{Y1S}} change compares the same period (",
   'Ventas por región': 'Sales by region', 'Resumen por región': 'Summary by region',
   'Cartera': 'Customer base', 'Clientes': 'Customers',
   'Con todos los filtros aplicados. Nuevos: cuentas que compran por primera vez desde {{Y0}}. Perdidos: cuentas que compraron el año anterior y no este (con lo que facturaron ese año anterior).':
@@ -95,8 +97,11 @@ const EN = {
   'Cómo se han calculado estos datos': 'How these figures are calculated',
   'Fuente: Salesforce, oportunidades ganadas (IsWon) con fecha de cierre entre el 1 de abril de {{Y0_INI}} y el 31 de marzo de {{Y2_FIN}}, de todos los comerciales y países. Se actualiza automáticamente desde Salesforce.':
     'Source: Salesforce, won opportunities (IsWon) with a close date between 1 April {{Y0_INI}} and 31 March {{Y2_FIN}}, for all salespeople and countries. Updated automatically from Salesforce.',
-  'Mismo periodo: del 1 de abril al {{CORTE}} de cada año fiscal, para comparar {{Y2}} con años anteriores de forma justa. Los clientes nuevos y perdidos comparan años fiscales completos.':
-    'Same period: 1 April to {{CORTE_EN}} of each fiscal year, so {{Y2}} is compared fairly with earlier years. New and lost customers compare full fiscal years.',
+  'Mismo periodo: las mismas fechas en cada año fiscal, para comparar {{Y2}} con años anteriores de forma justa. Por defecto, del 1 de abril hasta hoy; se puede cambiar con «Comparar del … al …» en los filtros. Los clientes nuevos y perdidos y las ventas por año comparan años fiscales completos.':
+    'Same period: the same dates in each fiscal year, so {{Y2}} is compared fairly with earlier years. By default, 1 April to today; it can be changed with "Compare from … to …" in the filters. New and lost customers and sales by year compare full fiscal years.',
+  'Comparar del': 'Compare from', 'al': 'to', 'Comparar al': 'Compare to',
+  'Las fechas de «Comparar» se aplican igual a cada año fiscal ({{Y2}}, {{Y1}} y {{Y0}}) en todas las comparativas «mismo periodo».':
+    'The "Compare" dates apply equally to each fiscal year ({{Y2}}, {{Y1}} and {{Y0}}) in every "same period" comparison.',
   'Filtros: el filtro de comercial afecta a todo menos al gráfico y la tabla de comerciales, que muestran a todos (con el elegido resaltado). Lo mismo ocurre con región y país en sus propias tablas.':
     'Filters: the salesperson filter applies to everything except the salesperson chart and table, which show everyone (with the selected one highlighted). The same goes for region and country in their own tables.',
   'Comercial: propietario actual de la oportunidad.': 'Salesperson: current owner of the opportunity.',
@@ -166,7 +171,7 @@ const TEXT_NODES = [];
 function collectText(){
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue;
-    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,datalist,.chart,#obj-com,#activos,#prod-nota,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango')) continue;
+    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,datalist,.chart,#obj-com,#activos,#prod-nota,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango,.per')) continue;
     TEXT_NODES.push([n, t]); }
 }
 function applyLang(){
@@ -211,6 +216,10 @@ function setProd(text){
   const f = findProd(text);
   if (P_.text === text.trim() && P_.exact === f.exact) return;
   Object.assign(P_, f, {text: text.trim()});
+  buildProdSubset();
+  render();
+}
+function buildProdSubset(){
   if (!P_.set) { VS = V; CS = C; }
   else {
     VS = []; CS = [];
@@ -219,7 +228,6 @@ function setProd(text){
       VS.push(Object.assign({mes: r[3], operaciones: 1, ops_ytd: r[6]}, o));
       if (a > 0) CS.push(Object.assign({cliente: RAW.cli[r[5]]}, o)); });
   }
-  render();
 }
 function prodLabel(){
   if (!P_.set) return '';
@@ -488,6 +496,196 @@ function renderCambios(){
     retroceden: CE ? moves.filter(m => m === 'down').length : null, perdidas: CE ? moves.filter(m => m === 'lost').length : null};
 }
 
+// ---------- comparison period: the same dates in each fiscal year ----------
+// a date's position in the fiscal year is (month within the fiscal year) * 100 + day, e.g. 1 April = 101
+const posOf = iso => { const m = +iso.slice(5, 7), d = +iso.slice(8, 10); return (((m - RAW.fs + 12) % 12) + 1) * 100 + d; };
+const PER_DEF = {desde: document.getElementById('per-desde').min, hasta: RAW.hoy};
+const PER = Object.assign({}, PER_DEF);
+function applyPeriod(){
+  const a = posOf(PER.desde), b = posOf(PER.hasta), inP = p => p >= a && p <= b;
+  V.forEach(v => { v.ytd = 0; v.ops_ytd = 0; }); C.forEach(c => { c.ytd = 0; });
+  (RAW.d || []).forEach(([vi, ci, p, amt]) => { if (!inP(p)) return; V[vi].ytd += amt; V[vi].ops_ytd += 1; if (ci >= 0) C[ci].ytd += amt; });
+  V.forEach(v => { v.ytd = Math.round(v.ytd); }); C.forEach(c => { c.ytd = Math.round(c.ytd); });
+  LIN.forEach(r => { if (r[8] != null) r[6] = inP(r[8]) ? 1 : 0; });
+  buildProdSubset();
+}
+const perDefault = () => PER.desde === PER_DEF.desde && PER.hasta === PER_DEF.hasta;
+function perText(kind){
+  const [, m1, d1] = PER.desde.split('-').map(Number), [, m2, d2] = PER.hasta.split('-').map(Number);
+  const longM = LANG === 'en' ? ['January','February','March','April','May','June','July','August','September','October','November','December']
+    : ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const shortM = MESES[LANG].map(x => x.toLowerCase());
+  const sh = (d, m) => LANG === 'en' ? `${d} ${MESES.en[m - 1]}` : `${d} ${shortM[m - 1]}`;
+  const toToday = PER.desde === PER_DEF.desde && PER.hasta === RAW.hoy;
+  if (kind === 'l') return toToday ? (LANG === 'en' ? `up to ${d2} ${longM[m2 - 1]}` : `hasta el ${d2} de ${longM[m2 - 1]}`)
+    : (LANG === 'en' ? `${d1} ${longM[m1 - 1]} to ${d2} ${longM[m2 - 1]}` : `del ${d1} de ${longM[m1 - 1]} al ${d2} de ${longM[m2 - 1]}`);
+  if (kind === 'c' && toToday) return LANG === 'en' ? `to today, ${sh(d2, m2)}` : `hasta hoy, ${sh(d2, m2)}`;
+  return `${sh(d1, m1)} – ${sh(d2, m2)}`;
+}
+function setPeriod(){
+  const i1 = document.getElementById('per-desde'), i2 = document.getElementById('per-hasta');
+  const ok = v => v && v >= i1.min && v <= i1.max;
+  let a = ok(i1.value) ? i1.value : PER_DEF.desde, b = ok(i2.value) ? i2.value : PER_DEF.hasta;
+  if (a > b) [a, b] = [b, a];
+  i1.value = a; i2.value = b;
+  if (a === PER.desde && b === PER.hasta) return;
+  Object.assign(PER, {desde: a, hasta: b});
+  applyPeriod(); render();
+}
+['per-desde', 'per-hasta'].forEach(id => document.getElementById(id).addEventListener('change', setPeriod));
+
+// ---------- export to Excel: one sheet per table, with the filters and dates in use ----------
+// Styled with the Fiery Inèdit design system: Exo 2, dark blue #002578 headers, Fiery red #ef3344 accent,
+// light gray #f2f3f4 bands, borders in dark blue at 18 % (#D1D8E7), notes in cool gray #646468.
+const XL = (() => {
+  const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files){   // minimal zip without compression; data is text or Uint8Array
+    const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+    files.forEach(([name, data]) => {
+      const nb = enc.encode(name), db = typeof data === 'string' ? enc.encode(data) : data, crc = crc32(db);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true);
+      h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true);
+      parts.push(h, nb, db);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true);
+      c.setUint32(20, db.length, true); c.setUint32(24, db.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+      central.push(c, nb); off += 30 + nb.length + db.length;
+    });
+    const size = central.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, e], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  const esc = t => String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const serial = iso => (Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5;
+  // ---- styles (design system tokens)
+  const FONT = 'Exo 2', INK = 'FF3F3F3F', BLUE = 'FF002578', RED = 'FFEF3344', GRAY = 'FF646468', BAND = 'FFF2F3F4', LINE = 'FFD1D8E7';
+  const fonts = [`<font><sz val="10"/><color rgb="${INK}"/><name val="${FONT}"/></font>`,                 // 0 body
+    `<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="${FONT}"/></font>`,                          // 1 header
+    `<font><b/><sz val="18"/><color rgb="${BLUE}"/><name val="${FONT}"/></font>`,                           // 2 title
+    `<font><b/><sz val="9"/><color rgb="${RED}"/><name val="${FONT}"/></font>`,                             // 3 eyebrow
+    `<font><b/><sz val="10"/><color rgb="${BLUE}"/><name val="${FONT}"/></font>`,                           // 4 label
+    `<font><i/><sz val="9"/><color rgb="${GRAY}"/><name val="${FONT}"/></font>`,                            // 5 note
+    `<font><b/><sz val="13"/><color rgb="${BLUE}"/><name val="${FONT}"/></font>`];                          // 6 sheet title
+  const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>',
+    `<fill><patternFill patternType="solid"><fgColor rgb="${BLUE}"/></patternFill></fill>`, `<fill><patternFill patternType="solid"><fgColor rgb="${BAND}"/></patternFill></fill>`];
+  const borders = ['<border/>', `<border><bottom style="thin"><color rgb="${LINE}"/></bottom></border>`, `<border><bottom style="medium"><color rgb="${RED}"/></bottom></border>`];
+  const numFmts = {eur: 164, pct: 165, date: 166, int: 3, dec: 4, txt: 0};
+  const XF = [], xf = (font, fill, border, fmt, align) => { XF.push(`<xf numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="${border}" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${align || ''}/></xf>`); return XF.length - 1; };
+  xf(0, 0, 0, 0);
+  const S = {header: xf(1, 2, 2, 0, ' horizontal="center" wrapText="1"'), title: xf(2, 0, 0, 0), eyebrow: xf(3, 0, 0, 0), label: xf(4, 0, 1, 0),
+    note: xf(5, 0, 0, 0, ' wrapText="0"'), sheetTitle: xf(6, 0, 0, 0), value: xf(0, 0, 1, 0, ' wrapText="1"')};
+  // data cells, plain and banded: S.cell[band][kind]
+  S.cell = [0, 3].map(fill => Object.fromEntries(Object.entries(numFmts).map(([k, f]) => [k, xf(0, fill, 1, f, k === 'txt' ? '' : ' horizontal="right"')])));
+  const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0 &quot;€&quot;"/><numFmt numFmtId="165" formatCode="0.0%"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>'
+    + `<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders>`
+    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${XF.length}">${XF.join('')}</cellXfs>`
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  function sheet(sh){   // sh: {rows: [[{v, t, s, w}]], head: header row index | null, heights: {row: pt}, widths, drawing}
+    const widths = sh.widths ? sh.widths.slice() : [];
+    const body = sh.rows.map((r, ri) => {
+      const ht = sh.heights && sh.heights[ri] ? ` ht="${sh.heights[ri]}" customHeight="1"` : '';
+      return `<row r="${ri + 1}"${ht}>` + r.map((c, ci) => {
+        if (c == null) return '';
+        if (!sh.widths && c.v != null && c.t !== 'title') widths[ci] = Math.max(widths[ci] || 10, Math.min(55, String(c.w != null ? c.w : c.v).length * 1.15 + 3));
+        const ref = col(ci) + (ri + 1), st = c.s ? ` s="${c.s}"` : '';
+        if (c.v == null || c.v === '') return `<c r="${ref}"${st}/>`;
+        return c.t === 'n' ? `<c r="${ref}"${st}><v>${c.v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${esc(c.v)}</t></is></c>`;
+      }).join('') + '</row>'; }).join('');
+    const cols = widths.length ? '<cols>' + widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${(w || 10).toFixed(1)}" customWidth="1"/>`).join('') + '</cols>' : '';
+    const pane = sh.head != null ? `<pane ySplit="${sh.head + 1}" topLeftCell="A${sh.head + 2}" activePane="bottomLeft" state="frozen"/>` : '';
+    const ncol = sh.head != null ? sh.rows[sh.head].length : 0;
+    const filter = sh.head != null && sh.rows.length > sh.head + 1 ? `<autoFilter ref="A${sh.head + 1}:${col(ncol - 1)}${sh.rows.length}"/>` : '';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + `<sheetPr><tabColor rgb="${sh.tab || BLUE}"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0">${pane}</sheetView></sheetViews>`
+      + `<sheetFormatPr defaultRowHeight="18" customHeight="1"/>` + cols + '<sheetData>' + body + '</sheetData>' + filter
+      + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
+      + (sh.drawing ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
+  }
+  function book(sheets, logo){   // logo: {png: Uint8Array, w, h} placed on the first sheet
+    const ns = 'http://schemas.openxmlformats.org/', R = ns + 'officeDocument/2006/relationships';
+    const files = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="' + ns + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        + (logo ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '')
+        + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + ns + 'package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="' + ns + 'spreadsheetml/2006/main" xmlns:r="' + R + '"><sheets>'
+        + sheets.map((sh, i) => `<sheet name="${esc(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets>'
+        + '<definedNames>' + sheets.map((sh, i) => sh.head != null && sh.rows.length > sh.head + 1 ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${esc(sh.name).replace(/'/g, "''")}'!$A$${sh.head + 1}:$${col(sh.rows[sh.head].length - 1)}$${sh.rows.length}</definedName>` : '').join('') + '</definedNames></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + ns + 'package/2006/relationships">'
+        + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+        + `<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml', STYLES],
+      ...sheets.map((sh, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet(Object.assign({drawing: !!(logo && i === 0)}, sh))])];
+    if (logo) {
+      const emu = px => Math.round(px * 9525);
+      files.push(['xl/worksheets/_rels/sheet1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + ns + 'package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/drawing" Target="../drawings/drawing1.xml"/></Relationships>'],
+        ['xl/drawings/_rels/drawing1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + ns + 'package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/image" Target="../media/logo.png"/></Relationships>'],
+        ['xl/drawings/drawing1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="' + ns + 'drawingml/2006/spreadsheetDrawing" xmlns:a="' + ns + 'drawingml/2006/main" xmlns:r="' + R + '">'
+          + `<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>${emu(4)}</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>${emu(10)}</xdr:rowOff></xdr:from><xdr:ext cx="${emu(logo.w)}" cy="${emu(logo.h)}"/>`
+          + `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Fiery Inèdit"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
+          + `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(logo.w)}" cy="${emu(logo.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`],
+        ['xl/media/logo.png', logo.png]);
+    }
+    return zip(files);
+  }
+  return {book, serial, S};
+})();
+
+function exportExcel(){
+  render();   // every table, including those in closed sections, with the current filters and dates
+  const S_ = XL.S, used = new Set();
+  const sheetName = base => { let n = String(base || 'Tabla').replace(/\//g, '-').replace(/[\[\]:*?\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Tabla', k = 2;
+    while (used.has(n.toLowerCase())) { const suf = ' (' + k++ + ')'; n = n.slice(0, 31 - suf.length) + suf; } used.add(n.toLowerCase()); return n; };
+  const title = el => { const card = el.closest('.card'), h = card && card.querySelector('h3');
+    if (h && h.textContent.trim()) return h.textContent.trim();
+    const body = el.closest('.sec-body'), btn = body && document.querySelector(`[aria-controls="${body.id}"] span`); return btn ? btn.textContent.trim() : 'Tabla'; };
+  const hiddenBlock = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (e.hidden && !e.classList.contains('sec-body')) return true; return false; };
+  const cell = (c, band) => {
+    const st = S_.cell[band], shown = c[0] instanceof Node ? c[0].textContent.trim() : String(c[0] == null ? '' : c[0]), raw = c.length > 2 ? c[2] : null;
+    if (typeof raw === 'number' && isFinite(raw)) {
+      if (/%/.test(shown) || c[1] === 'pc') return {v: raw, t: 'n', s: st.pct, w: shown};
+      if (/€/.test(shown)) return {v: Math.round(raw * 100) / 100, t: 'n', s: st.eur, w: shown};
+      return {v: raw, t: 'n', s: Number.isInteger(raw) ? st.int : st.dec, w: shown};
+    }
+    if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return {v: XL.serial(raw), t: 'n', s: st.date, w: '00/00/0000'};
+    return {v: shown === '—' ? '' : shown, t: 's', s: st.txt};
+  };
+  const ctx = (document.getElementById('activos').textContent.trim() + (perDefault() ? ' · ' + T('Comparación «mismo periodo»') + ': ' + perText('r') : '')).replace(/\s+/g, ' ');
+  const sheets = [];
+  document.querySelectorAll('tbody').forEach(tb => {
+    if (!tb._rows || !tb._rows.length || hiddenBlock(tb)) return;
+    const table = tb.closest('table'), head = table.tHead ? [...table.tHead.rows[table.tHead.rows.length - 1].cells] : [];
+    let rows = sortRows(tb.id, tb._rows);
+    if (tb.id === 't-opp' && !SORT['t-opp']) rows = rows.slice().sort((x, y) => (y.cells[6][2] || 0) - (x.cells[6][2] || 0));
+    const name = title(tb);
+    sheets.push({name: sheetName(name), head: 2, heights: {0: 26, 2: 30},
+      rows: [[{v: name, t: 'title', s: S_.sheetTitle}], [{v: ctx, t: 'title', s: S_.note}],
+        head.map(th => ({v: th.textContent.trim(), t: 's', s: S_.header})), ...rows.map((r, i) => r.cells.map(c => cell(c, i % 2)))]});
+  });
+  const L = (k, v) => [{v: T(k), t: 's', s: S_.label}, {v, t: 's', s: S_.value}];
+  const info = [[], [], [], [{v: T('Informe comercial · Uso interno').toUpperCase(), t: 's', s: S_.eyebrow}],
+    [{v: document.querySelector('h1').textContent.trim(), t: 's', s: S_.title}], [],
+    L('Actualizado', document.querySelector('.topbar .meta').textContent.trim().replace(/^(Actualizado el|Updated on|Updated)\s*/i, '')),
+    L('Filtros', document.getElementById('activos').textContent.trim()),
+    L('Comparación «mismo periodo»', perText('r') + ' · ' + RAW.years.join(', ')),
+    L('Años fiscales', T('Del 1 de abril al 31 de marzo')),
+    L('Fuente', 'Salesforce'), [],
+    [{v: T('Hojas de este archivo'), t: 's', s: S_.label}], ...sheets.map(sh => [{v: sh.name, t: 's', s: S_.value}])];
+  // logo from the page header (PNG data URL)
+  let logo = null;
+  try { const img = document.querySelector('.topbar img'), b64 = img.src.split(',')[1];
+    if (b64) { const h = 44, w = Math.round(h * img.naturalWidth / img.naturalHeight); logo = {png: Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)), w, h}; } } catch (e) {}
+  const blob = XL.book([{name: sheetName(T('Información')), rows: info, widths: [32, 70], heights: {0: 20, 1: 20, 2: 14, 4: 30}, tab: 'FFEF3344'}, ...sheets], logo);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `${T('Informe de ventas')} Inèdit ${RAW.hoy}.xlsx`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+document.getElementById('btn-excel').addEventListener('click', exportExcel);
+
 // ---------- drawing helpers ----------
 function tipFor(el){
   const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; el.appendChild(t);
@@ -633,9 +831,11 @@ function render(){
   fillSelect(document.getElementById('sel-tipo'), uniqBy(V.map(r => r.tipo), T), S.tipo, T('Todos los tipos'), v => setF({tipo: v}), T);
   fillSelect(document.getElementById('sel-reg'), regs, S.region, T('Todas las regiones'), v => setF({region: v, pais: ''}), regionName);
   fillSelect(document.getElementById('sel-pais'), paises, S.pais, T('Todos los países'), v => setF({pais: v}), x => paisName(x));
+  document.querySelectorAll('.per').forEach(el => { el.textContent = perText(el.dataset.per); });
   const act = document.getElementById('activos');
   const parts = [S.comercial, S.tipo && T(S.tipo), S.region && regionName(S.region), S.pais && paisName(S.pais), prodLabel()].filter(Boolean);
   renderProd();
+  if (!perDefault()) parts.push((LANG === 'en' ? 'comparing ' : 'comparando ') + perText('r'));
   act.replaceChildren(); if (parts.length) { const b = document.createElement('b'); b.textContent = parts.join(' · '); act.append(T('Mostrando solo: '), b); } else act.append(T('Mostrando todos los comerciales, regiones y países.'));
   drawAnual(document.getElementById('ch-anual'), res);
   drawMensual(document.getElementById('ch-mensual'), mensual());
@@ -662,7 +862,7 @@ function setLang(l){
 }
 document.getElementById('opp-more').addEventListener('click', () => { SP.todas = !SP.todas; render(); });
 document.getElementById('btn-salir').addEventListener('click', () => { try { localStorage.removeItem('informe-acceso'); } catch (e) {} location.reload(); });
-document.getElementById('btn-limpiar').addEventListener('click', () => { document.getElementById('sel-prod').value = ''; Object.assign(S, {comercial: '', tipo: '', region: '', pais: ''}); if (P_.set) setProd(''); else render(); });
+document.getElementById('btn-limpiar').addEventListener('click', () => { document.getElementById('sel-prod').value = ''; Object.assign(S, {comercial: '', tipo: '', region: '', pais: ''}); document.getElementById('per-desde').value = PER_DEF.desde; document.getElementById('per-hasta').value = PER_DEF.hasta; if (!perDefault()) { Object.assign(PER, PER_DEF); applyPeriod(); } if (P_.set) setProd(''); else render(); });
 // picking from the list (or emptying the box) filters at once; free text filters on Enter or when leaving the box
 const inpProd = document.getElementById('sel-prod');
 inpProd.addEventListener('input', () => { if (!inpProd.value.trim() || (PROD && PROD.some((p, i) => prodName(i) === inpProd.value))) setProd(inpProd.value); });

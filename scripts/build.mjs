@@ -184,6 +184,9 @@ function lineas(r){
 // won opportunities one by one, only used when a product is chosen: [com, pais, yearIdx, month, tipo, cli, inYtd, lines]
 const LIN = [];
 const vAgg = new Map(), cAgg = new Map();
+// every won sale with its position in the fiscal year, so the page can recompute the comparison for any date range:
+// [index in RAW.v, index in RAW.c or -1, month within fiscal year * 100 + day, amount]
+const DET = [];
 for (const r of recs) {
   const [y, m, d] = r.closeDate.split('-').map(Number);
   const yi = YEARS.indexOf(fyOf(y, m)); if (yi < 0) continue;
@@ -194,16 +197,20 @@ for (const r of recs) {
   const ci = COM.get(r.owner), pi = PAIS.get(pn + '\u0000' + reg + '\u0000' + cc);
   const ti = TIPO.get(r.type || 'Sin tipo');
   const vk = [ci, pi, yi, mo, ti].join('|');
-  const v = vAgg.get(vk) || [ci, pi, yi, mo, ti, 0, 0, 0, 0];
+  if (!vAgg.has(vk)) vAgg.set(vk, Object.assign([ci, pi, yi, mo, ti, 0, 0, 0, 0], {i: vAgg.size}));
+  const v = vAgg.get(vk);
   v[5] += amt; v[6] += 1; if (inYtd) { v[7] += amt; v[8] += 1; }
-  vAgg.set(vk, v);
-  if (PRODUCTOS) LIN.push([ci, pi, yi, mo, ti, CLI.get(r.account), inYtd ? 1 : 0, lineas(r)]);
+  const pos = mo * 100 + d;
+  if (PRODUCTOS) LIN.push([ci, pi, yi, mo, ti, CLI.get(r.account), inYtd ? 1 : 0, lineas(r), pos]);
+  let cIdx = -1;
   if (amt > 0) {
     const li = CLI.get(r.account), ck = [li, ci, pi, yi, ti].join('|');
-    const c = cAgg.get(ck) || [li, ci, pi, yi, ti, 0, 0];
+    if (!cAgg.has(ck)) cAgg.set(ck, Object.assign([li, ci, pi, yi, ti, 0, 0], {i: cAgg.size}));
+    const c = cAgg.get(ck);
     c[5] += amt; if (inYtd) c[6] += amt;
-    cAgg.set(ck, c);
+    cIdx = c.i;
   }
+  DET.push([v.i, cIdx, pos, Math.round(amt * 100) / 100]);
 }
 const round = a => a.map((x, i) => (i >= 5 ? Math.round(x) : x));
 // open opportunities, one row each: [name, cli, com, pais, tipo, stageIdx, amount, prob, closeDate, lines]
@@ -254,7 +261,7 @@ const CAMBIOS = {
 const RAW = {
   years: YEARS.map(fyLabel), fy: YEARS, fs: FS, fyFin: FY_FIN(YEARS[2]), mesActual: FM_NOW,
   com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list, tipo: TIPO.list, etapas: STG.list, open: openRows, hoy: `${NOW.y}-${String(NOW.m).padStart(2, '0')}-${String(NOW.d).padStart(2, '0')}`,
-  v: [...vAgg.values()].map(round), c: [...cAgg.values()].map(round), obj: OBJ, cambios: CAMBIOS,
+  v: [...vAgg.values()].map(x => round([...x])), c: [...cAgg.values()].map(x => round([...x])), d: DET, obj: OBJ, cambios: CAMBIOS,
   prod: PRODUCTOS ? PROD : null, lin: PRODUCTOS ? LIN : null,
 };
 
@@ -276,6 +283,7 @@ const ph = {
   FONTFACES, LOGO: 'data:image/png;base64,' + asset('fiery-inedit_logo.png'),
   Y0: fyLabel(YEARS[0]), Y1: fyLabel(YEARS[1]), Y2: fyLabel(YEARS[2]),
   Y0S: fyLabel(YEARS[0]).slice(2), Y1S: fyLabel(YEARS[1]).slice(2), Y2S: fyLabel(YEARS[2]).slice(2),
+  FY_DESDE: FY_INI(YEARS[2]), FY_HASTA: FY_FIN(YEARS[2]), HOY_ISO: HOY,
   Y0_INI: YEARS[0], Y2_INI: YEARS[2], Y2_FIN: YEARS[2] + 1,
   CORTE: `${NOW.d} de ${MESES[NOW.m - 1]}`, CORTE_C: `${NOW.d} ${MES_C[NOW.m - 1]}`,
   CORTE_EN: `${NOW.d} ${MONTHS[NOW.m - 1]}`, CORTE_C_EN: `${NOW.d} ${MONTHS[NOW.m - 1].slice(0, 3)}`,
