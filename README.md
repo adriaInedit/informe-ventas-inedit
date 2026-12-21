@@ -32,7 +32,7 @@ Los usuarios y sus contraseñas están en el secret `USUARIOS` (Settings → Sec
 
 ## Informe de leads
 
-Cada actualización genera también un informe de los leads de Salesforce de los tres últimos años (`scripts/build-leads.mjs`): entrada de leads, origen y campañas, estados, propietarios, países, leads abiertos por atender y ventas ganadas que empezaron como lead.
+Cada actualización genera también un informe de los leads de Salesforce creados en 2026 (`scripts/build-leads.mjs`; el año se cambia en la constante `ANIO`): entrada de leads, origen y campañas, estados, propietarios, países, leads abiertos por atender y ventas ganadas que empezaron como lead.
 
 - **Sin contraseña:** se abre con un enlace largo e imposible de adivinar, que no aparece en el repositorio ni en los registros. Para obtenerlo, entra en el informe de ventas y pulsa **Informe de leads** arriba a la derecha.
 - **Sin datos personales:** no incluye el nombre, el email ni el teléfono de los contactos, solo la empresa. Cada empresa enlaza al lead en Salesforce, donde hace falta iniciar sesión.

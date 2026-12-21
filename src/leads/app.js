@@ -1,18 +1,16 @@
 // RAW is injected by scripts/build-leads.mjs:
-// {years, hoy, desde, mesActual, sf, com, cola, pais:[[name, region, iso2]], src, st, stc, rat, camp, opp:[[stage, w|l|o, amount, closeDate]] | null,
+// {anio, hoy, desde, mesActual, sf, com, cola, pais:[[name, region, iso2]], src, st, stc, rat, camp, opp:[[stage, w|l|o, amount, closeDate]] | null,
 //  campos:{act, leido, cola, rating, camp},
 //  L:[[id, company, com, pais, src, st, class a|c|d, created, converted, lastActivity, unread, rating, campaign, opp]]}
 // This file goes through the same {{placeholder}} substitution as head.html.
-const YS = RAW.years, NY = [0, 1, 2];
-const COLS = ['var(--c0)', 'var(--c1)', 'var(--c2)'];
-const MD = RAW.hoy.slice(5);   // today's month-day: "same period" in earlier years
+const COL = 'var(--c2)';
 const L = RAW.L.map(r => {
   const p = RAW.pais[r[3]], o = RAW.opp && r[13] >= 0 ? RAW.opp[r[13]] : null;
   return {id: r[0], empresa: r[1], comercial: RAW.com[r[2]], cola: !!RAW.cola[r[2]], pais: p[0], region: p[1], code: p[2], origen: RAW.src[r[4]],
-    estado: RAW.st[r[5]], estIdx: r[5], clase: r[6], creado: r[7], y: YS.indexOf(+r[7].slice(0, 4)), mes: +r[7].slice(5, 7), ytd: r[7].slice(5) <= MD,
+    estado: RAW.st[r[5]], estIdx: r[5], clase: r[6], creado: r[7], mes: +r[7].slice(5, 7),
     conv: r[8] || '', act: r[9] || '', unread: r[10], rating: r[11] >= 0 ? RAW.rat[r[11]] : '', camp: r[12] >= 0 ? RAW.camp[r[12]] : '', feria: RAW.feria && r[14] >= 0 ? RAW.feria[r[14]] : '',
     opp: o ? {etapa: o[0], est: o[1], importe: o[2], cierre: o[3]} : null};
-}).filter(r => r.y >= 0);
+}).filter(r => +r.creado.slice(0, 4) === RAW.anio);
 const HASD = (RAW.stc || []).includes('d') || L.some(r => r.clase === 'd');   // at Inèdit no status means "closed without converting"
 const HAS = k => (k === 'opp' ? !!RAW.opp : k === 'desc' ? HASD : !!(RAW.campos && RAW.campos[k]));
 
@@ -21,15 +19,15 @@ const HAS = k => (k === 'opp' ? !!RAW.opp : k === 'desc' ? HASD : !!(RAW.campos 
 const EN = {
   'Actualizado el {{ACTUALIZADO}}': 'Updated {{ACTUALIZADO_EN}}', 'Informe de ventas': 'Sales report',
   'Informe de leads · Uso interno': 'Leads report · Internal use',
-  'En {{Y2}} han entrado': 'So far in {{Y2}},', 'leads (hasta el {{CORTE}}):': 'leads have come in (up to {{CORTE_EN}}):',
-  'frente al mismo periodo de {{Y1}}. Se ha convertido en oportunidad el': 'versus the same period of {{Y1}}. Converted into an opportunity:',
+  'En {{ANIO}} han entrado': 'So far in {{ANIO}},', 'leads (hasta el {{CORTE}}). Se ha convertido en oportunidad el':
+    'leads have come in (up to {{CORTE_EN}}). Converted into an opportunity:',
   'de ellos, y el origen que más leads aporta es': 'of them. The source bringing in the most leads is',
   'Propietario': 'Owner', 'Origen': 'Source', 'Región': 'Region', 'País': 'Country', 'Quitar filtros': 'Clear filters', 'Filtros': 'Filters',
   'Expandir todo': 'Expand all', 'Contraer todo': 'Collapse all',
   'Haz clic en un propietario, un origen, una región o un país (en los gráficos o en las tablas) para filtrar todo el informe. Vuelve a hacer clic para quitarlo. Haz clic en la cabecera de una columna para ordenar la tabla.':
     'Click an owner, source, region or country (in the charts or tables) to filter the whole report. Click again to remove it. Click a column header to sort a table.',
-  'Leads nuevos {{Y2}} (hasta {{CORTE_C}})': 'New leads {{Y2}} (to {{CORTE_C_EN}})', 'vs mismo periodo {{Y1}}': 'vs same period {{Y1}}',
-  'Convertidos en oportunidad': 'Converted into opportunities', 'de los leads de {{Y2}}': 'of {{Y2}} leads',
+  'Leads nuevos {{ANIO}} (hasta {{CORTE_C}})': 'New leads {{ANIO}} (to {{CORTE_C_EN}})', 'en los últimos 30 días': 'in the last 30 days',
+  'Convertidos en oportunidad': 'Converted into opportunities', 'de los leads de {{ANIO}}': 'of {{ANIO}} leads',
   'Leads abiertos por atender': 'Open leads to follow up', 'sin actividad registrada': 'with no activity logged',
   // last 7 days
   'Últimos 7 días': 'Last 7 days', 'Novedades de la semana': 'This week’s news',
@@ -51,52 +49,50 @@ const EN = {
   'Lista de leads abiertos': 'Open lead list', 'Ver todos': 'Show all', 'Ver menos': 'Show fewer', 'Valoración': 'Rating', 'Días sin actividad': 'Days without activity',
   'Ningún lead abierto con estos filtros.': 'No open leads with these filters.',
   // intake
-  'Captación': 'Lead intake', 'Año a año y mes a mes': 'Year by year and month by month',
-  'Leads creados en Salesforce por fecha de creación, con los filtros aplicados. {{Y2}} llega hasta el {{CORTE}}. En la tabla, cada lead cuenta en el año en que se creó, con su situación de hoy.':
-    'Leads created in Salesforce by creation date, with the filters applied. {{Y2}} runs up to {{CORTE_EN}}. In the table, each lead counts in the year it was created, with where it stands today.',
-  'Leads por año': 'Leads by year', 'Leads por mes': 'Leads by month', 'Qué ha pasado con los leads de cada año': 'What happened to each year’s leads',
-  'Año': 'Year', 'Convertidos': 'Converted', 'Tasa de conversión': 'Conversion rate', 'Descartados': 'Disqualified', 'Siguen abiertos': 'Still open',
+  'Captación': 'Lead intake', 'Mes a mes': 'Month by month',
+  'Leads creados en Salesforce por fecha de creación, con los filtros aplicados. {{ANIO}} llega hasta el {{CORTE}}. La tabla muestra su situación de hoy.':
+    'Leads created in Salesforce by creation date, with the filters applied. {{ANIO}} runs up to {{CORTE_EN}}. The table shows where they stand today.',
+  'Leads por mes': 'Leads by month', 'Qué ha pasado con los leads de {{ANIO}}': 'What happened to the {{ANIO}} leads',
+  'Convertidos': 'Converted', 'Tasa de conversión': 'Conversion rate', 'Descartados': 'Disqualified', 'Siguen abiertos': 'Still open',
   'Ventas ganadas': 'Won sales', 'Operaciones ganadas': 'Deals won',
   // sources
   'Origen de los leads': 'Lead sources',
-  'Campo Origen del lead (Lead Source) en Salesforce, con los filtros de propietario, región y país. Haz clic en un origen para filtrar. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}). La tasa de conversión y las ventas ganadas son de los tres años.':
-    'The Lead Source field in Salesforce, with the owner, region and country filters. Click a source to filter. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}). Conversion rate and won sales cover all three years.',
-  'Leads por origen': 'Leads by source', 'Resumen por origen': 'Summary by source', 'Var. {{Y2S}}/{{Y1S}}': 'Change {{Y2S}}/{{Y1S}}',
+  'Campo Origen del lead (Lead Source) en Salesforce, con los filtros de propietario, región y país. Haz clic en un origen para filtrar.':
+    'The Lead Source field in Salesforce, with the owner, region and country filters. Click a source to filter.',
+  'Leads por origen': 'Leads by source', 'Resumen por origen': 'Summary by source',
   'Campañas': 'Campaigns', 'Primera campaña de Salesforce a la que se añadió cada lead, con todos los filtros aplicados.': 'The first Salesforce campaign each lead was added to, with all filters applied.',
   'Campaña': 'Campaign', 'Último lead': 'Latest lead', 'Ningún lead en campañas con estos filtros.': 'No campaign leads with these filters.',
   // status
   'Embudo': 'Funnel', 'Estado de los leads': 'Lead status',
-  'Estado actual en Salesforce de los leads creados cada año, en el orden del proceso, con todos los filtros aplicados.':
-    'Current Salesforce status of the leads created each year, in process order, with all filters applied.',
+  'Estado actual en Salesforce de los leads creados en {{ANIO}}, en el orden del proceso, con todos los filtros aplicados.':
+    'Current Salesforce status of the leads created in {{ANIO}}, in process order, with all filters applied.',
   'Leads por estado': 'Leads by status', 'Resumen por estado': 'Summary by status', 'Cuenta como': 'Counts as',
   'Abierto': 'Open', 'Descartado': 'Disqualified',
   // owners
   'Equipo comercial': 'Sales team', 'Propietarios': 'Owners',
-  'Leads por propietario actual en Salesforce, con los filtros de origen, región y país. Haz clic en un propietario para filtrar. Las colas (leads sin comercial asignado) aparecen marcadas. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).':
-    'Leads by current owner in Salesforce, with the source, region and country filters. Click an owner to filter. Queues (leads with no salesperson assigned) are marked. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).',
-  'Leads por propietario y año': 'Leads by owner and year', 'Convertidos {{Y2}}': 'Converted {{Y2}}', 'Tasa de conversión {{Y2}}': 'Conversion rate {{Y2}}',
+  'Leads por propietario actual en Salesforce, con los filtros de origen, región y país. Haz clic en un propietario para filtrar. Las colas (leads sin comercial asignado) aparecen marcadas.':
+    'Leads by current owner in Salesforce, with the source, region and country filters. Click an owner to filter. Queues (leads with no salesperson assigned) are marked.',
+  'Leads por propietario': 'Leads by owner',
   'Abiertos': 'Open', 'Abiertos sin actividad': 'Open without activity', 'cola': 'queue',
   // markets
   'Mercados': 'Markets', 'Regiones y países': 'Regions and countries',
-  'País del lead, con los filtros de propietario y origen. Haz clic en una región o un país para filtrar. La variación {{Y2S}}/{{Y1S}} compara el mismo periodo (1 ene – {{CORTE_C}}).':
-    'Lead country, with the owner and source filters. Click a region or country to filter. The {{Y2S}}/{{Y1S}} change compares the same period (1 Jan – {{CORTE_C_EN}}).',
+  'País del lead, con los filtros de propietario y origen. Haz clic en una región o un país para filtrar.':
+    'Lead country, with the owner and source filters. Click a region or country to filter.',
   'Leads por región': 'Leads by region', 'Resumen por región': 'Summary by region',
   // lead to sale
   'Resultados': 'Results', 'De lead a venta': 'From lead to sale',
-  'Oportunidades que se crearon al convertir un lead creado desde {{Y0}}, con su etapa e importe actuales en Salesforce y con todos los filtros aplicados.':
-    'Opportunities created by converting a lead created since {{Y0}}, with their current stage and value in Salesforce and all filters applied.',
+  'Oportunidades que se crearon al convertir un lead creado en {{ANIO}}, con su etapa e importe actuales en Salesforce y con todos los filtros aplicados.':
+    'Opportunities created by converting a lead created in {{ANIO}}, with their current stage and value in Salesforce and all filters applied.',
   'Oportunidades creadas desde leads': 'Opportunities created from leads', 'siguen abiertas': 'still open', 'operaciones ·': 'deals ·', 'de las cerradas': 'of those closed',
   'Pipeline abierto desde leads': 'Open pipeline from leads', 'Importe de las oportunidades abiertas': 'Value of open opportunities',
   'Ventas ganadas que empezaron como lead': 'Won sales that started as a lead', 'Lead creado': 'Lead created', 'Venta cerrada': 'Sale closed', 'Días hasta la venta': 'Days to sale',
   'Ninguna venta ganada desde leads con estos filtros.': 'No won sales from leads with these filters.',
   // method
   'Cómo se han calculado estos datos': 'How these figures are calculated',
-  'Fuente: Salesforce, leads creados entre el 1 de enero de {{Y0}} y hoy, de todos los propietarios y países. Se actualiza automáticamente desde Salesforce cada hora, junto con el informe de ventas.':
-    'Source: Salesforce, leads created between 1 January {{Y0}} and today, for all owners and countries. Updated automatically from Salesforce every hour, together with the sales report.',
+  'Fuente: Salesforce, leads creados entre el 1 de enero y el {{CORTE}} de {{ANIO}}, de todos los propietarios y países. Se actualiza automáticamente desde Salesforce cada hora, junto con el informe de ventas.':
+    'Source: Salesforce, leads created between 1 January and {{CORTE_EN}} {{ANIO}}, for all owners and countries. Updated automatically from Salesforce every hour, together with the sales report.',
   'Privacidad: este informe se abre con el enlace, sin contraseña. Por eso no incluye el nombre, el email ni el teléfono de los contactos: solo la empresa. Cada empresa enlaza al lead en Salesforce, donde hace falta iniciar sesión. Comparte el enlace solo con personas de Inèdit.':
     'Privacy: this report opens with the link, without a password. That is why it does not include contacts’ names, emails or phone numbers: only the company. Each company links to the lead in Salesforce, which requires signing in. Share the link only with Inèdit people.',
-  'Mismo periodo: del 1 de enero al {{CORTE}} de cada año, para comparar {{Y2}} con años anteriores de forma justa.':
-    'Same period: 1 January to {{CORTE_EN}} of each year, so {{Y2}} is compared fairly with earlier years.',
   'Situación de cada lead: convertido si se ha convertido en Salesforce; descartado si su estado indica que se ha cerrado sin convertir (por ejemplo «Closed - Not Converted»); abierto en el resto de casos, incluido el estado con el que empiezan los leads nuevos («Unqualified» en el Salesforce de Inèdit, que significa «todavía sin calificar»). La tabla de estados muestra cómo cuenta cada estado.':
     'Where each lead stands: converted if it has been converted in Salesforce; disqualified if its status shows it was closed without converting (for example "Closed - Not Converted"); open otherwise, including the status new leads start with ("Unqualified" in Inèdit\'s Salesforce, meaning "not yet qualified"). The status table shows how each status counts.',
   'Ferias: campo «Exhibition» del lead, agrupando el mismo nombre aunque esté escrito con otras mayúsculas o espacios. Campañas: primera campaña de Salesforce a la que se añadió el lead.':
@@ -104,14 +100,14 @@ const EN = {
   'Ferias': 'Trade shows', 'Feria': 'Trade show', 'Campo «Exhibition» del lead en Salesforce, con todos los filtros aplicados.': 'The lead\'s "Exhibition" field in Salesforce, with all filters applied.',
   'Ningún lead de ferias con estos filtros.': 'No trade-show leads with these filters.',
   'Venta cerrada': 'Sale closed', 'Ninguna venta ganada desde leads en estos días con estos filtros.': 'No sales won from leads in these days with these filters.',
-  'Tasa de conversión: leads convertidos dividido entre los leads creados en el mismo periodo. Los leads de {{Y2}} han tenido menos tiempo para convertirse que los de años anteriores.':
-    'Conversion rate: converted leads divided by the leads created in the same period. {{Y2}} leads have had less time to convert than those from earlier years.',
+  'Tasa de conversión: leads convertidos dividido entre los leads creados en {{ANIO}}. Los leads más recientes han tenido menos tiempo para convertirse.':
+    'Conversion rate: converted leads divided by the leads created in {{ANIO}}. The most recent leads have had less time to convert.',
   'Propietario: propietario actual del lead (un comercial o una cola). Origen: campo Lead Source. País: país del lead, con las variantes unificadas igual que en el informe de ventas.':
     'Owner: current owner of the lead (a salesperson or a queue). Source: the Lead Source field. Country: lead country, with variants merged as in the sales report.',
   'Días sin actividad: desde la última tarea o evento registrado en el lead o, si no hay ninguno, desde que se creó. Un lead que se trabaja sin registrar actividades en Salesforce aparece aquí como sin actividad.':
     'Days without activity: since the last task or event logged on the lead or, if there is none, since it was created. A lead that is worked without logging activities in Salesforce shows here as having no activity.',
-  'Ventas ganadas: importe de las oportunidades ganadas que se crearon al convertir un lead, en euros tal como figuran en Salesforce. Cuentan en el año en que se creó el lead.':
-    'Won sales: value of the won opportunities created by converting a lead, in euros as recorded in Salesforce. They count in the year the lead was created.',
+  'Ventas ganadas: importe de las oportunidades ganadas que se crearon al convertir un lead, en euros tal como figuran en Salesforce.':
+    'Won sales: value of the won opportunities created by converting a lead, in euros as recorded in Salesforce.',
   'Datos de Salesforce actualizados el {{ACTUALIZADO}} · Uso interno de Fiery Inèdit · Confidencial':
     'Salesforce data updated {{ACTUALIZADO_EN}} · Fiery Inèdit internal use · Confidential',
   // dynamic
@@ -125,7 +121,7 @@ const EN = {
   // Excel export
   'Exportar a Excel': 'Export to Excel', 'Informe de leads': 'Leads report', 'Información': 'Information', 'Actualizado': 'Updated', 'Leads incluidos': 'Leads included',
   'Fuente': 'Source system', 'Hojas de este archivo': 'Sheets in this file', 'Todos los leads': 'All leads', 'Última actividad': 'Last activity', 'Mes': 'Month',
-  'Semana - Nuevos': 'Week - New', 'Semana - Convertidos': 'Week - Converted', 'Semana - Ventas': 'Week - Sales', 'Por año': 'By year', 'Por mes': 'By month',
+  'Semana - Nuevos': 'Week - New', 'Semana - Convertidos': 'Week - Converted', 'Semana - Ventas': 'Week - Sales', 'Resumen': 'Summary', 'Por mes': 'By month',
   'Por origen': 'By source', 'Por estado': 'By status', 'Por propietario': 'By owner', 'Por región': 'By region', 'Por país': 'By country',
 };
 let LANG = 'es';
@@ -181,25 +177,22 @@ const plusDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return 
 const won = r => r.opp && r.opp.est === 'w';
 
 function resumen(){
-  const l = L.filter(r => match(r));
-  const o = NY.map(i => { const ly = l.filter(r => r.y === i), w = ly.filter(won);
-    const n = ly.length, conv = ly.filter(r => r.clase === 'c').length;
-    return {anio: i, n, n_en: ly.filter(r => r.ytd).length, conv, tasa: n ? conv / n : null, desc: ly.filter(r => r.clase === 'd').length,
-      ab: ly.filter(r => r.clase === 'a').length, won: sum(w, r => r.opp.importe), won_n: w.length}; });
-  return o.map((d, i) => Object.assign(d, {crec_en: i && o[i - 1].n_en ? d.n_en / o[i - 1].n_en - 1 : null}));
+  const l = L.filter(r => match(r)), w = l.filter(won), n = l.length, conv = l.filter(r => r.clase === 'c').length, d30 = plusDays(RAW.hoy, -29);
+  return {n, n30: l.filter(r => r.creado >= d30).length, conv, tasa: n ? conv / n : null, desc: l.filter(r => r.clase === 'd').length,
+    ab: l.filter(r => r.clase === 'a').length, won: sum(w, r => r.opp.importe), won_n: w.length};
 }
 function group(key, extra, rows0){
   const m = {};
   (rows0 || L).forEach(r => { if (!match(r, key)) return;
-    const o = m[r[key]] = m[r[key]] || Object.assign({[key]: r[key], v0: 0, v1: 0, v2: 0, e1: 0, e2: 0, c2: 0, n: 0, c: 0, a: 0, sa: 0, won: 0, wonN: 0, ultimo: ''}, extra ? extra(r) : {});
-    o['v' + r.y]++; if (r.ytd && r.y) o['e' + r.y]++; o.n++;
-    if (r.clase === 'c') { o.c++; if (r.y === 2) o.c2++; }
+    const o = m[r[key]] = m[r[key]] || Object.assign({[key]: r[key], n: 0, c: 0, a: 0, sa: 0, won: 0, wonN: 0, ultimo: ''}, extra ? extra(r) : {});
+    o.n++;
+    if (r.clase === 'c') o.c++;
     if (r.clase === 'a') { o.a++; if (!r.act) o.sa++; }
     if (won(r)) { o.won += r.opp.importe; o.wonN++; }
     if (r.creado > o.ultimo) o.ultimo = r.creado; });
   const rows = Object.values(m);
-  rows.forEach(o => { o.var_21 = o.e1 ? o.e2 / o.e1 - 1 : null; o.tasa = o.n ? o.c / o.n : null; o.tasa2 = o.v2 ? o.c2 / o.v2 : null; });
-  return rows.sort((a, b) => b.v2 - a.v2 || b.v1 - a.v1 || b.v0 - a.v0);
+  rows.forEach(o => { o.tasa = o.n ? o.c / o.n : null; });
+  return rows.sort((a, b) => b.n - a.n);
 }
 function abiertos(){
   const o = L.filter(r => match(r) && r.clase === 'a'), d30 = plusDays(RAW.hoy, -29);
@@ -219,72 +212,55 @@ function tipFor(el){
 function measure(svg, texts){ const g = svg.append('g'); let w = 0; texts.forEach(s => { w = Math.max(w, g.append('text').text(s).node().getComputedTextLength()); }); g.remove(); return w; }
 function emptyMsg(el){ const p = document.createElement('p'); p.className = 'empty'; p.textContent = T('Sin leads con estos filtros.'); el.appendChild(p); }
 const nLeads = v => F.int(v) + ' ' + T('leads');
-// horizontal bars, one group per row with the three years; onClick is optional
+// horizontal bars, one per row; onClick is optional
 function hbars(el, rows, lab, label, aria, sel, onClick){
   el.replaceChildren(); if (!rows.length) return emptyMsg(el);
-  const keys = ['v0', 'v1', 'v2'];
   const tip = tipFor(el);
-  const W = el.clientWidth || 500, bh = 10, gh = keys.length * bh + 14, H = rows.length * gh + 6;
+  const W = el.clientWidth || 500, bh = 16, gh = bh + 12, H = rows.length * gh + 6;
   const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', aria);
   const ml = Math.min(measure(svg, rows.map(label)), W * 0.45) + 10;
-  const max = d3.max(rows, r => d3.max(keys, k => r[k])) || 1;
+  const max = d3.max(rows, r => r.n) || 1;
   const mr = measure(svg, [F.int(max)]) + 8;
   const x = d3.scaleLinear().domain([0, max]).range([0, Math.max(10, W - ml - mr)]);
   rows.forEach((r, i) => {
     const g = svg.append('g').attr('transform', `translate(0,${i * gh + 3})`).attr('class', onClick ? 'hit' : null).style('opacity', sel && r[lab] !== sel ? 0.3 : 1);
-    const txt = label(r) + '\n' + keys.map((k, j) => YS[j] + ': ' + nLeads(r[k])).join('\n') + (onClick ? '\n' + T('Clic para filtrar') : '');
+    const txt = label(r) + '\n' + nLeads(r.n) + (onClick ? '\n' + T('Clic para filtrar') : '');
     g.append('rect').attr('y', -3).attr('width', W).attr('height', gh).style('fill', 'transparent');
     let name = label(r);
-    const t = g.append('text').attr('x', ml - 8).attr('y', keys.length * bh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(name);
+    const t = g.append('text').attr('x', ml - 8).attr('y', bh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(name);
     while (t.node().getComputedTextLength() > ml - 10 && name.length > 4) { name = name.slice(0, -2); t.text(name + '…'); }
-    keys.forEach((k, j) => {
-      g.append('rect').attr('x', ml).attr('y', j * bh).attr('height', bh - 2).attr('width', x(r[k])).style('fill', COLS[j]);
-      if (j === 2) g.append('text').attr('x', ml + x(r[k]) + 4).attr('y', j * bh + bh / 2 - 1).attr('dy', '0.35em').text(F.int(r[k])); });
+    g.append('rect').attr('x', ml).attr('height', bh).attr('width', x(r.n)).style('fill', COL);
+    g.append('text').attr('x', ml + x(r.n) + 4).attr('y', bh / 2).attr('dy', '0.35em').text(F.int(r.n));
     g.on('mousemove', ev => tip.show(ev, txt)).on('mouseleave', () => tip.hide());
     if (onClick) g.on('click', () => { tip.hide(); onClick(r[lab]); });
   });
 }
-function drawAnual(el, rows){
-  el.replaceChildren(); const tip = tipFor(el);
-  const W = el.clientWidth || 400, H = 260, mt = 24, mb = 28;
-  const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', T('Leads por año'));
-  const x = d3.scaleBand().domain(rows.map(r => String(YS[r.anio]))).range([0, W]).padding(0.35);
-  const y = d3.scaleLinear().domain([0, d3.max(rows, r => r.n) || 1]).nice().range([H - mb, mt]);
-  rows.forEach((r, i) => { const a = String(YS[r.anio]);
-    svg.append('rect').attr('x', x(a)).attr('width', x.bandwidth()).attr('y', y(r.n)).attr('height', y(0) - y(r.n)).style('fill', COLS[i])
-      .on('mousemove', ev => tip.show(ev, a + '\n' + nLeads(r.n) + '\n' + T('Convertidos') + ': ' + F.int(r.conv))).on('mouseleave', () => tip.hide());
-    svg.append('text').attr('x', x(a) + x.bandwidth() / 2).attr('y', y(r.n) - 6).attr('text-anchor', 'middle').text(F.int(r.n));
-    svg.append('text').attr('x', x(a) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').text(a); });
-  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--axis)');
-}
 function drawMensual(el){
-  const keys = ['v0', 'v1', 'v2'];
-  const rows = MESES[LANG].map((n, i) => ({mes: i + 1, nombre_mes: n, v0: 0, v1: 0, v2: 0}));
-  L.forEach(r => { if (match(r)) rows[r.mes - 1]['v' + r.y]++; });
+  const rows = MESES[LANG].map((n, i) => ({mes: i + 1, nombre_mes: n, n: 0}));
+  L.forEach(r => { if (match(r)) rows[r.mes - 1].n++; });
   el.replaceChildren(); const tip = tipFor(el);
   const W = el.clientWidth || 400, H = 260;
   const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', T('Leads por mes'));
-  const max = d3.max(rows, r => d3.max(keys, k => r[k])) || 1;
-  const y = d3.scaleLinear().domain([0, max]).nice().range([H - 24, 10]);
+  const max = d3.max(rows, r => r.n) || 1;
+  const y = d3.scaleLinear().domain([0, max]).nice().range([H - 24, 24]);
   const ticks = y.ticks(5).filter(t => Number.isInteger(t)); const ml = measure(svg, ticks.map(F.int)) + 8;
   const x = d3.scalePoint().domain(rows.map(r => r.nombre_mes)).range([ml + 10, W - 10]);
   ticks.forEach(t => { svg.append('line').attr('x1', ml).attr('x2', W).attr('y1', y(t)).attr('y2', y(t)).style('stroke', 'var(--grid)');
     svg.append('text').attr('x', ml - 6).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').text(F.int(t)); });
   const step = W < 420 ? 2 : 1;
   rows.forEach((r, i) => { if (i % step === 0) svg.append('text').attr('x', x(r.nombre_mes)).attr('y', H - 6).attr('text-anchor', 'middle').text(r.nombre_mes); });
-  keys.forEach((k, j) => {
-    const pts = j === 2 ? rows.filter(r => r.mes <= RAW.mesActual) : rows;   // the current year only up to this month
-    svg.append('path').datum(pts).attr('d', d3.line().x(r => x(r.nombre_mes)).y(r => y(r[k]))).style('fill', 'none').style('stroke', COLS[j]).style('stroke-width', 2);
-    pts.forEach(r => svg.append('circle').attr('cx', x(r.nombre_mes)).attr('cy', y(r[k])).attr('r', 3).style('fill', COLS[j])); });
+  const pts = rows.filter(r => r.mes <= RAW.mesActual);   // only up to this month
+  svg.append('path').datum(pts).attr('d', d3.line().x(r => x(r.nombre_mes)).y(r => y(r.n))).style('fill', 'none').style('stroke', COL).style('stroke-width', 2);
+  pts.forEach(r => { svg.append('circle').attr('cx', x(r.nombre_mes)).attr('cy', y(r.n)).attr('r', 3).style('fill', COL);
+    svg.append('text').attr('x', x(r.nombre_mes)).attr('y', y(r.n) - 8).attr('text-anchor', 'middle').text(F.int(r.n)); });
   const bw = (W - ml) / rows.length;
-  rows.forEach(r => svg.append('rect').attr('x', x(r.nombre_mes) - bw / 2).attr('width', bw).attr('y', 0).attr('height', H).style('fill', 'transparent')
-    .on('mousemove', ev => tip.show(ev, r.nombre_mes + '\n' + keys.map((k, j) => YS[j] + ': ' + nLeads(r[k])).join('\n'))).on('mouseleave', () => tip.hide()));
+  pts.forEach(r => svg.append('rect').attr('x', x(r.nombre_mes) - bw / 2).attr('width', bw).attr('y', 0).attr('height', H).style('fill', 'transparent')
+    .on('mousemove', ev => tip.show(ev, r.nombre_mes + '\n' + nLeads(r.n))).on('mouseleave', () => tip.hide()));
 }
 
 // ---------- table helpers ----------
 // a cell is [shown, class, sortValue]; sortValue defaults to the shown text
 const N = (v, fmt, cls) => [v == null || !isFinite(v) ? '—' : F[fmt](v), cls, v];
-const P = v => (v == null || !isFinite(v)) ? ['—', '', null] : [F.pct(v), v > 0 ? 'good' : v < 0 ? 'bad' : '', v];
 const SH = v => [v == null ? '—' : F.share(v), '', v];
 const fmtDate = s => { if (!s) return '—'; const [y, m, d] = s.split('-'); return LANG === 'en' ? `${+d} ${MESES.en[+m - 1]} ${y}` : `${d}/${m}/${y}`; };
 const D = s => [fmtDate(s), '', s || null];
@@ -387,13 +363,12 @@ function render(){
   const res = resumen(), ab = abiertos();
   const pc = group('comercial'), ps = group('origen'), pr = group('region'), pp = group('pais', r => ({region: r.region, code: r.code}));
   const cam = renderCambios(), venta = renderVenta();
-  const top = ps.filter(o => o.origen !== 'Sin origen' && o.v2 > 0)[0];
+  const top = ps.filter(o => o.origen !== 'Sin origen')[0];
   const calcs = {res, ab, cam, venta, lider_src: top ? T(top.origen) : null};
   document.querySelectorAll('[data-k]').forEach(el => {
     const p = el.dataset.k.split(':'); const src = p[0], field = p[1];
     let v = calcs[src], fmt;
-    if (Array.isArray(v)) { const row = v[+p[2]]; v = row ? row[field] : null; fmt = p[3]; }
-    else if (field) { v = v ? v[field] : null; fmt = p[2]; }
+    if (field) { v = v ? v[field] : null; fmt = p[2]; }
     el.classList.remove('good', 'bad');
     if (v == null || (fmt && !isFinite(v))) { el.textContent = '—'; return; }
     el.textContent = fmt ? F[fmt](v) : v;
@@ -410,13 +385,12 @@ function render(){
   act.replaceChildren(); if (parts.length) { const b = document.createElement('b'); b.textContent = parts.join(' · '); act.append(T('Mostrando solo: '), b); } else act.append(T('Mostrando todos los propietarios, orígenes, regiones y países.'));
   // sections
   renderAbiertos(ab);
-  drawAnual(document.getElementById('ch-anual'), res);
   drawMensual(document.getElementById('ch-mensual'));
-  rowsInto(document.getElementById('t-anio'), res.map(r => ({cells: [[String(YS[r.anio]), '', r.anio], N(r.n, 'int'), N(r.conv, 'int'), SH(r.tasa), ...(HASD ? [N(r.desc, 'int')] : []), N(r.ab, 'int'),
+  rowsInto(document.getElementById('t-anio'), [res].map(r => ({cells: [N(r.n, 'int'), N(r.conv, 'int'), SH(r.tasa), ...(HASD ? [N(r.desc, 'int')] : []), N(r.ab, 'int'),
     RAW.opp ? N(r.won, 'eur') : ['—', '', null], RAW.opp ? N(r.won_n, 'int') : ['—', '', null]]})));
   hbars(document.getElementById('ch-src'), ps, 'origen', r => T(r.origen), T('Leads por origen'), S.origen, v => toggle('origen', v));
   rowsInto(document.getElementById('t-src'), ps.map(r => ({sel: S.origen === r.origen, onClick: () => toggle('origen', r.origen), cells: [
-    [T(r.origen)], N(r.v0, 'int'), N(r.v1, 'int'), N(r.v2, 'int'), P(r.var_21), SH(r.tasa), RAW.opp ? N(r.won, 'eur') : ['—', '', null]]})));
+    [T(r.origen)], N(r.n, 'int'), SH(r.tasa), RAW.opp ? N(r.won, 'eur') : ['—', '', null]]})));
   const campCard = document.getElementById('camp-card');
   campCard.hidden = !HAS('camp') || !RAW.camp.length;
   if (!campCard.hidden) {
@@ -430,22 +404,22 @@ function render(){
     rowsInto(document.getElementById('t-feria'), pf.map(r => ({cells: [[r.feria, 'l'], N(r.n, 'int'), N(r.c, 'int'), SH(r.tasa), RAW.opp ? N(r.won, 'eur') : ['—', '', null], D(r.ultimo)]})));
   }
   // status, in Salesforce order
-  const est = RAW.st.map((s, i) => ({estado: s, i, v0: 0, v1: 0, v2: 0}));
-  L.forEach(r => { if (match(r)) est[r.estIdx]['v' + r.y]++; });
-  const estRows = est.filter(r => r.v0 || r.v1 || r.v2);
+  const est = RAW.st.map((s, i) => ({estado: s, i, n: 0}));
+  L.forEach(r => { if (match(r)) est[r.estIdx].n++; });
+  const estRows = est.filter(r => r.n);
   hbars(document.getElementById('ch-est'), estRows, 'estado', r => r.estado, T('Leads por estado'), '', null);
   rowsInto(document.getElementById('t-est'), estRows.map(r => { const s = document.createElement('span'); s.className = 'est est-' + RAW.stc[r.i]; s.textContent = T(CLASE[RAW.stc[r.i]]);
-    return {cells: [[r.estado, '', r.i], [s, 'l', RAW.stc[r.i]], N(r.v0, 'int'), N(r.v1, 'int'), N(r.v2, 'int')]}; }));
+    return {cells: [[r.estado, '', r.i], [s, 'l', RAW.stc[r.i]], N(r.n, 'int')]}; }));
   // owners
-  hbars(document.getElementById('ch-com'), pc, 'comercial', r => ownerName(r.comercial, COLA[r.comercial]), T('Leads por propietario y año'), S.comercial, v => toggle('comercial', v));
+  hbars(document.getElementById('ch-com'), pc, 'comercial', r => ownerName(r.comercial, COLA[r.comercial]), T('Leads por propietario'), S.comercial, v => toggle('comercial', v));
   rowsInto(document.getElementById('t-com'), pc.map(r => ({sel: S.comercial === r.comercial, onClick: () => toggle('comercial', r.comercial), cells: [
-    [ownerName(r.comercial, COLA[r.comercial])], N(r.v0, 'int'), N(r.v1, 'int'), N(r.v2, 'int'), P(r.var_21), N(r.c2, 'int'), SH(r.tasa2), N(r.a, 'int'), HAS('act') ? N(r.sa, 'int') : ['—', '', null]]})));
+    [ownerName(r.comercial, COLA[r.comercial])], N(r.n, 'int'), N(r.c, 'int'), SH(r.tasa), N(r.a, 'int'), HAS('act') ? N(r.sa, 'int') : ['—', '', null]]})));
   // markets
   hbars(document.getElementById('ch-reg'), pr, 'region', r => regionName(r.region), T('Leads por región'), S.region, v => toggle('region', v, {pais: ''}));
   rowsInto(document.getElementById('t-reg'), pr.map(r => ({sel: S.region === r.region, onClick: () => toggle('region', r.region, {pais: ''}), cells: [
-    [regionName(r.region)], N(r.v0, 'int'), N(r.v1, 'int'), N(r.v2, 'int'), P(r.var_21), SH(r.tasa)]})));
+    [regionName(r.region)], N(r.n, 'int'), SH(r.tasa)]})));
   rowsInto(document.getElementById('t-pais'), pp.map(r => ({sel: S.pais === r.pais, onClick: () => toggle('pais', r.pais), cells: [
-    [paisName(r.pais, r.code)], [regionName(r.region), 'l'], N(r.v0, 'int'), N(r.v1, 'int'), N(r.v2, 'int'), P(r.var_21), SH(r.tasa), N(r.a, 'int')]})));
+    [paisName(r.pais, r.code)], [regionName(r.region), 'l'], N(r.n, 'int'), SH(r.tasa), N(r.a, 'int')]})));
 }
 function setLang(l){
   LANG = l; try { localStorage.setItem('informe-lang', l); } catch (e) {}
@@ -463,7 +437,7 @@ window.addEventListener('scroll', hideTips, {passive: true});
 document.addEventListener('touchstart', e => { if (!e.target.closest('.chart')) hideTips(); }, {passive: true});
 // ---------- export to Excel: every table plus the full lead list, with the filters in use ----------
 // XL (the .xlsx writer) comes from src/app.js, so both reports produce files with the same design.
-const XL_NAMES = {'t-cnew': 'Semana - Nuevos', 't-cconv': 'Semana - Convertidos', 't-cwon': 'Semana - Ventas', 't-ab': 'Leads abiertos', 't-anio': 'Por año',
+const XL_NAMES = {'t-cnew': 'Semana - Nuevos', 't-cconv': 'Semana - Convertidos', 't-cwon': 'Semana - Ventas', 't-ab': 'Leads abiertos', 't-anio': 'Resumen',
   't-src': 'Por origen', 't-camp': 'Campañas', 't-feria': 'Ferias', 't-est': 'Por estado', 't-com': 'Por propietario', 't-reg': 'Por región', 't-pais': 'Por país', 't-won': 'Ventas ganadas'};
 function exportExcel(){
   render();   // every table, including those in closed sections, with the current filters
@@ -522,9 +496,9 @@ function exportExcel(){
     sheets.push(mk(XL_NAMES[tb.id] || tb.id, (h3 || sec).textContent.trim(), note, ths.filter((_, i) => keep[i]).map(th => th.textContent.trim()),
       sortRows(tb.id, tb._rows).map((r, i) => r.cells.filter((_, ci) => keep[ci]).map(c => cell(c, i % 2)))));
     if (tb.id === 't-anio') {   // the monthly chart has no table on the page
-      const m = MESES[LANG].map(() => [0, 0, 0]); L.forEach(r => { if (match(r)) m[r.mes - 1][r.y]++; });
-      sheets.push(mk('Por mes', T('Leads por mes'), activos, [T('Mes'), ...YS.map(String)],
-        m.map((v, i) => [txt(MESES[LANG][i], i % 2), ...v.map((n, y) => y === 2 && i + 1 > RAW.mesActual ? txt('', i % 2) : num(n, 'int', i % 2))])));
+      const m = MESES[LANG].map(() => 0); L.forEach(r => { if (match(r)) m[r.mes - 1]++; });
+      sheets.push(mk('Por mes', T('Leads por mes'), activos, [T('Mes'), 'Leads'],
+        m.map((v, i) => [txt(MESES[LANG][i], i % 2), i + 1 > RAW.mesActual ? txt('', i % 2) : num(v, 'int', i % 2)])));
     }
   });
   const kv = (k, v) => [{v: T(k), t: 's', s: X.label}, {v, t: 's', s: X.value}];
@@ -538,7 +512,7 @@ function exportExcel(){
     logo = {png: Uint8Array.from(atob(img.src.split(',')[1]), ch => ch.charCodeAt(0)), w: Math.round(h * img.naturalWidth / img.naturalHeight), h}; } catch (e) {}
   const blob = XL.book([{name: T('Información'), rows: info, widths: [32, 70], heights: {0: 20, 1: 20, 2: 14, 4: 30}, tab: 'FFEF3344'}, ...sheets], logo);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `${T('Informe de leads')} Inèdit ${RAW.hoy}.xlsx`;
+  a.href = URL.createObjectURL(blob); a.download = `${T('Informe de leads')} ${RAW.anio} Inèdit ${RAW.hoy}.xlsx`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 document.getElementById('btn-excel').addEventListener('click', exportExcel);

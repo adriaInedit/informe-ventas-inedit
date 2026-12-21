@@ -22,11 +22,15 @@ const MES_C = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov'
 const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
   .formatToParts(new Date()).map(p => [p.type, p.value]));
 const NOW = {y: +parts.year, m: +parts.month, d: +parts.day, hh: parts.hour, mm: parts.minute};
-const YEARS = [NOW.y - 2, NOW.y - 1, NOW.y];
+const ANIO = 2026;   // the report covers only the leads created in this year; change it here to show another one
 const ymd = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
 const HOY = ymd(NOW.y, NOW.m, NOW.d);
+const FIN = NOW.y > ANIO ? {d: 31, m: 12} : NOW;   // last day with data: today, or 31 December once the year is over
 const DESDE = ymd(NOW.y, NOW.m, NOW.d - 6);   // "this week": the last 7 days including today
 const madridDate = iso => iso ? new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(iso)) : '';
+
+// the year in Madrid time (UTC+1 on 1 January)
+const INICIO = `${ANIO - 1}-12-31T23:00:00Z`, CIERRE = `${ANIO}-12-31T23:00:00Z`;
 
 // ---- Salesforce
 async function sfLogin(){
@@ -60,7 +64,7 @@ const chunks = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n)
 async function sfData(){
   const sf = await sfLogin();
   const base = 'Id, Company, Owner.Name, Status, LeadSource, CreatedDate, IsConverted, ConvertedDate, ConvertedOpportunityId';
-  const where = `WHERE CreatedDate >= ${YEARS[0]}-01-01T00:00:00Z`;
+  const where = `WHERE CreatedDate >= ${INICIO} AND CreatedDate < ${CIERRE}`;
   // optional fields go from most to least; Exhibition__c is Inèdit's custom "trade show" text field
   const full = ['Owner.Type', 'CountryCode', 'Country', 'LastActivityDate', 'IsUnreadByOwner', 'Rating', 'Exhibition__c'];
   const drop = (...f) => full.filter(x => !f.includes(x)).join(', ');
@@ -81,7 +85,7 @@ async function sfData(){
   // first Salesforce campaign each lead was added to
   let campaigns = null;
   try {
-    campaigns = await sfQuery(sf, [`SELECT LeadId, Campaign.Name, CreatedDate FROM CampaignMember WHERE LeadId != null AND Lead.CreatedDate >= ${YEARS[0]}-01-01T00:00:00Z ORDER BY CreatedDate`], 'campañas');
+    campaigns = await sfQuery(sf, [`SELECT LeadId, Campaign.Name, CreatedDate FROM CampaignMember WHERE LeadId != null AND Lead.CreatedDate >= ${INICIO} AND Lead.CreatedDate < ${CIERRE} ORDER BY CreatedDate`], 'campañas');
   } catch (e) { console.log('Aviso: no se pudieron leer las campañas (CampaignMember).'); }
   // the opportunity each converted lead became, with its current stage and amount
   let opps = null;
@@ -114,7 +118,7 @@ function country(code, raw){
 // ---- build
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const SF = arg('--sample') ? JSON.parse(fs.readFileSync(arg('--sample'), 'utf8')) : await sfData();
-if (!SF.leads.length) throw new Error(`Salesforce no ha devuelto leads desde ${YEARS[0]}; no publico un informe vacío.`);
+if (!SF.leads.length) throw new Error(`Salesforce no ha devuelto leads de ${ANIO}; no publico un informe vacío.`);
 
 const idx = () => { const m = new Map(), list = []; return {list, get(k){ if (!m.has(k)) { m.set(k, list.length); list.push(k); } return m.get(k); }}; };
 const COM = idx(), PAIS = idx(), SRC = idx(), ST = idx(), RAT = idx(), CAMP = idx(), FERIA = idx(), COLA = [];
@@ -157,7 +161,7 @@ const stc = ST.list.map((s, i) => { const n = {a: 0, c: 0, d: 0}; rows.forEach(r
 
 const has = f => SF.leads.some(r => r[f] !== undefined);
 const RAW = {
-  years: YEARS, hoy: HOY, desde: DESDE, mesActual: NOW.m, sf: SF.sf || '',
+  anio: ANIO, hoy: HOY, desde: DESDE, mesActual: FIN.m, sf: SF.sf || '',
   com: COM.list, cola: COM.list.map((c, i) => !!COLA[i]), pais: PAIS.list.map(k => k.split('\u0000')), src: SRC.list, feria: FERIA.list, st: ST.list, stc, rat: RAT.list, camp: CAMP.list, opp: SF.opps ? OPP : null,
   // which optional fields Salesforce returned, so the page can hide what it doesn't have
   campos: {act: has('LastActivityDate'), leido: has('IsUnreadByOwner'), cola: SF.leads.some(r => r.Owner && r.Owner.Type !== undefined), rating: has('Rating'), camp: !!SF.campaigns, feria: has('Exhibition__c')},
@@ -178,10 +182,9 @@ const asset = f => fs.readFileSync(path.join(ROOT, 'src/assets', f)).toString('b
 const FONTFACES = [400, 500, 600, 700, 800].map(w => `@font-face{font-family:"Exo 2";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${asset(`Exo2-${w}.woff2`)}) format("woff2")}`).join('\n');
 const ph = {
   CSS, FONTFACES, LOGO: 'data:image/png;base64,' + asset('fiery-inedit_logo.png'),
-  Y0: YEARS[0], Y1: YEARS[1], Y2: YEARS[2],
-  Y0S: String(YEARS[0]).slice(2), Y1S: String(YEARS[1]).slice(2), Y2S: String(YEARS[2]).slice(2),
-  CORTE: `${NOW.d} de ${MESES[NOW.m - 1]}`, CORTE_C: `${NOW.d} ${MES_C[NOW.m - 1]}`,
-  CORTE_EN: `${NOW.d} ${MONTHS[NOW.m - 1]}`, CORTE_C_EN: `${NOW.d} ${MONTHS[NOW.m - 1].slice(0, 3)}`,
+  ANIO,
+  CORTE: `${FIN.d} de ${MESES[FIN.m - 1]}`, CORTE_C: `${FIN.d} ${MES_C[FIN.m - 1]}`,
+  CORTE_EN: `${FIN.d} ${MONTHS[FIN.m - 1]}`, CORTE_C_EN: `${FIN.d} ${MONTHS[FIN.m - 1].slice(0, 3)}`,
   ACTUALIZADO_EN: `${String(NOW.d).padStart(2, '0')}/${String(NOW.m).padStart(2, '0')}/${NOW.y} at ${NOW.hh}:${NOW.mm}`,
   ACTUALIZADO: `${String(NOW.d).padStart(2, '0')}/${String(NOW.m).padStart(2, '0')}/${NOW.y} a las ${NOW.hh}:${NOW.mm}`,
 };
