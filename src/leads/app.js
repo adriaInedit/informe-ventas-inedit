@@ -1,16 +1,18 @@
 // RAW is injected by scripts/build-leads.mjs:
-// {anio, hoy, desde, mesActual, sf, com, cola, pais:[[name, region, iso2]], src, st, stc, rat, camp, opp:[[stage, w|l|o, amount, closeDate]] | null,
+// {anio (first year), periodo, hoy, desde, sf, com, cola, pais:[[name, region, iso2]], src, st, stc, rat, camp, opp:[[stage, w|l|o, amount, closeDate]] | null,
 //  campos:{act, leido, cola, rating, camp},
 //  L:[[id, company, com, pais, src, st, class a|c|d, created, converted, lastActivity, unread, rating, campaign, opp]]}
 // This file goes through the same {{placeholder}} substitution as head.html.
 const COL = 'var(--c2)';
+const mesIdx = d => (+d.slice(0, 4) - RAW.anio) * 12 + +d.slice(5, 7) - 1;   // months since January of the first year
+const MES_HOY = mesIdx(RAW.hoy), N_MESES = (Math.floor(MES_HOY / 12) + 1) * 12;
 const L = RAW.L.map(r => {
   const p = RAW.pais[r[3]], o = RAW.opp && r[13] >= 0 ? RAW.opp[r[13]] : null;
   return {id: r[0], empresa: r[1], comercial: RAW.com[r[2]], cola: !!RAW.cola[r[2]], pais: p[0], region: p[1], code: p[2], origen: RAW.src[r[4]],
-    estado: RAW.st[r[5]], estIdx: r[5], clase: r[6], creado: r[7], mes: +r[7].slice(5, 7),
+    estado: RAW.st[r[5]], estIdx: r[5], clase: r[6], creado: r[7], mes: mesIdx(r[7]),
     conv: r[8] || '', act: r[9] || '', unread: r[10], rating: r[11] >= 0 ? RAW.rat[r[11]] : '', camp: r[12] >= 0 ? RAW.camp[r[12]] : '', feria: RAW.feria && r[14] >= 0 ? RAW.feria[r[14]] : '',
     opp: o ? {etapa: o[0], est: o[1], importe: o[2], cierre: o[3]} : null};
-}).filter(r => +r.creado.slice(0, 4) === RAW.anio);
+}).filter(r => r.mes >= 0);
 const HASD = (RAW.stc || []).includes('d') || L.some(r => r.clase === 'd');   // at Inèdit no status means "closed without converting"
 const HAS = k => (k === 'opp' ? !!RAW.opp : k === 'desc' ? HASD : !!(RAW.campos && RAW.campos[k]));
 
@@ -89,8 +91,8 @@ const EN = {
   'Ninguna venta ganada desde leads con estos filtros.': 'No won sales from leads with these filters.',
   // method
   'Cómo se han calculado estos datos': 'How these figures are calculated',
-  'Fuente: Salesforce, leads creados entre el 1 de enero y el {{CORTE}} de {{ANIO}}, de todos los propietarios y países. Se actualiza automáticamente desde Salesforce cada hora, junto con el informe de ventas.':
-    'Source: Salesforce, leads created between 1 January and {{CORTE_EN}} {{ANIO}}, for all owners and countries. Updated automatically from Salesforce every hour, together with the sales report.',
+  'Fuente: Salesforce, leads creados entre el 1 de enero de {{Y0}} y el {{CORTE_Y}}, de todos los propietarios y países. Se actualiza automáticamente desde Salesforce cada hora, junto con el informe de ventas.':
+    'Source: Salesforce, leads created between 1 January {{Y0}} and {{CORTE_Y_EN}}, for all owners and countries. Updated automatically from Salesforce every hour, together with the sales report.',
   'Privacidad: este informe se abre con el enlace, sin contraseña. Por eso no incluye el nombre, el email ni el teléfono de los contactos: solo la empresa. Cada empresa enlaza al lead en Salesforce, donde hace falta iniciar sesión. Comparte el enlace solo con personas de Inèdit.':
     'Privacy: this report opens with the link, without a password. That is why it does not include contacts’ names, emails or phone numbers: only the company. Each company links to the lead in Salesforce, which requires signing in. Share the link only with Inèdit people.',
   'Situación de cada lead: convertido si se ha convertido en Salesforce; descartado si su estado indica que se ha cerrado sin convertir (por ejemplo «Closed - Not Converted»); abierto en el resto de casos, incluido el estado con el que empiezan los leads nuevos («Unqualified» en el Salesforce de Inèdit, que significa «todavía sin calificar»). La tabla de estados muestra cómo cuenta cada estado.':
@@ -235,9 +237,14 @@ function hbars(el, rows, lab, label, aria, sel, onClick){
     if (onClick) g.on('click', () => { tip.hide(); onClick(r[lab]); });
   });
 }
+// leads per month, from January of the first year to December of the current one; the year is shown once there are several
+function porMes(){
+  const rows = d3.range(N_MESES).map(i => ({mes: i, nombre_mes: MESES[LANG][i % 12] + (N_MESES > 12 ? ' ' + String(RAW.anio + Math.floor(i / 12)).slice(2) : ''), n: 0}));
+  L.forEach(r => { if (match(r) && rows[r.mes]) rows[r.mes].n++; });
+  return rows;
+}
 function drawMensual(el){
-  const rows = MESES[LANG].map((n, i) => ({mes: i + 1, nombre_mes: n, n: 0}));
-  L.forEach(r => { if (match(r)) rows[r.mes - 1].n++; });
+  const rows = porMes();
   el.replaceChildren(); const tip = tipFor(el);
   const W = el.clientWidth || 400, H = 260;
   const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', T('Leads por mes'));
@@ -247,12 +254,12 @@ function drawMensual(el){
   const x = d3.scalePoint().domain(rows.map(r => r.nombre_mes)).range([ml + 10, W - 10]);
   ticks.forEach(t => { svg.append('line').attr('x1', ml).attr('x2', W).attr('y1', y(t)).attr('y2', y(t)).style('stroke', 'var(--grid)');
     svg.append('text').attr('x', ml - 6).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').text(F.int(t)); });
-  const step = W < 420 ? 2 : 1;
+  const step = Math.ceil(rows.length * (N_MESES > 12 ? 48 : 34) / W);
   rows.forEach((r, i) => { if (i % step === 0) svg.append('text').attr('x', x(r.nombre_mes)).attr('y', H - 6).attr('text-anchor', 'middle').text(r.nombre_mes); });
-  const pts = rows.filter(r => r.mes <= RAW.mesActual);   // only up to this month
+  const pts = rows.filter(r => r.mes <= MES_HOY);   // only up to this month
   svg.append('path').datum(pts).attr('d', d3.line().x(r => x(r.nombre_mes)).y(r => y(r.n))).style('fill', 'none').style('stroke', COL).style('stroke-width', 2);
   pts.forEach(r => { svg.append('circle').attr('cx', x(r.nombre_mes)).attr('cy', y(r.n)).attr('r', 3).style('fill', COL);
-    svg.append('text').attr('x', x(r.nombre_mes)).attr('y', y(r.n) - 8).attr('text-anchor', 'middle').text(F.int(r.n)); });
+    if ((W - ml) / rows.length >= 22) svg.append('text').attr('x', x(r.nombre_mes)).attr('y', y(r.n) - 8).attr('text-anchor', 'middle').text(F.int(r.n)); });
   const bw = (W - ml) / rows.length;
   pts.forEach(r => svg.append('rect').attr('x', x(r.nombre_mes) - bw / 2).attr('width', bw).attr('y', 0).attr('height', H).style('fill', 'transparent')
     .on('mousemove', ev => tip.show(ev, r.nombre_mes + '\n' + nLeads(r.n))).on('mouseleave', () => tip.hide()));
@@ -496,9 +503,8 @@ function exportExcel(){
     sheets.push(mk(XL_NAMES[tb.id] || tb.id, (h3 || sec).textContent.trim(), note, ths.filter((_, i) => keep[i]).map(th => th.textContent.trim()),
       sortRows(tb.id, tb._rows).map((r, i) => r.cells.filter((_, ci) => keep[ci]).map(c => cell(c, i % 2)))));
     if (tb.id === 't-anio') {   // the monthly chart has no table on the page
-      const m = MESES[LANG].map(() => 0); L.forEach(r => { if (match(r)) m[r.mes - 1]++; });
       sheets.push(mk('Por mes', T('Leads por mes'), activos, [T('Mes'), 'Leads'],
-        m.map((v, i) => [txt(MESES[LANG][i], i % 2), i + 1 > RAW.mesActual ? txt('', i % 2) : num(v, 'int', i % 2)])));
+        porMes().filter(r => r.mes <= MES_HOY).map((r, i) => [txt(r.nombre_mes, i % 2), num(r.n, 'int', i % 2)])));
     }
   });
   const kv = (k, v) => [{v: T(k), t: 's', s: X.label}, {v, t: 's', s: X.value}];
@@ -512,7 +518,7 @@ function exportExcel(){
     logo = {png: Uint8Array.from(atob(img.src.split(',')[1]), ch => ch.charCodeAt(0)), w: Math.round(h * img.naturalWidth / img.naturalHeight), h}; } catch (e) {}
   const blob = XL.book([{name: T('Información'), rows: info, widths: [32, 70], heights: {0: 20, 1: 20, 2: 14, 4: 30}, tab: 'FFEF3344'}, ...sheets], logo);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `${T('Informe de leads')} ${RAW.anio} Inèdit ${RAW.hoy}.xlsx`;
+  a.href = URL.createObjectURL(blob); a.download = `${T('Informe de leads')} ${RAW.periodo} Inèdit ${RAW.hoy}.xlsx`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 document.getElementById('btn-excel').addEventListener('click', exportExcel);
