@@ -608,8 +608,9 @@ const XL = (() => {
   xf(0, 0, 0, 0);
   const S = {header: xf(1, 2, 2, 0, ' horizontal="center" wrapText="1"'), title: xf(2, 0, 0, 0), eyebrow: xf(3, 0, 0, 0), label: xf(4, 0, 1, 0),
     note: xf(5, 0, 0, 0, ' wrapText="0"'), sheetTitle: xf(6, 0, 0, 0), value: xf(0, 0, 1, 0, ' wrapText="1"')};
-  // data cells, plain and banded: S.cell[band][kind]
+  // data cells, plain and banded: S.cell[band][kind]; S.link[band] for cells with a link
   S.cell = [0, 3].map(fill => Object.fromEntries(Object.entries(numFmts).map(([k, f]) => [k, xf(0, fill, 1, f, k === 'txt' ? '' : ' horizontal="right"')])));
+  S.link = [0, 3].map(fill => xf(4, fill, 1, 0));
   const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
     + '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0 &quot;€&quot;"/><numFmt numFmtId="165" formatCode="0.0%"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>'
     + `<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders>`
@@ -624,6 +625,7 @@ const XL = (() => {
         if (!sh.widths && c.v != null && c.t !== 'title') widths[ci] = Math.max(widths[ci] || 10, Math.min(55, String(c.w != null ? c.w : c.v).length * 1.15 + 3));
         const ref = col(ci) + (ri + 1), st = c.s ? ` s="${c.s}"` : '';
         if (c.v == null || c.v === '') return `<c r="${ref}"${st}/>`;
+        if (c.url) return `<c r="${ref}"${st} t="str"><f>HYPERLINK(&quot;${esc(c.url)}&quot;,&quot;${esc(String(c.v).slice(0, 250).replace(/"/g, '""'))}&quot;)</f><v>${esc(c.v)}</v></c>`;
         return c.t === 'n' ? `<c r="${ref}"${st}><v>${c.v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${esc(c.v)}</t></is></c>`;
       }).join('') + '</row>'; }).join('');
     const cols = widths.length ? '<cols>' + widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${(w || 10).toFixed(1)}" customWidth="1"/>`).join('') + '</cols>' : '';

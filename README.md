@@ -36,6 +36,7 @@ Cada actualización genera también un informe de los leads de Salesforce de los
 
 - **Sin contraseña:** se abre con un enlace largo e imposible de adivinar, que no aparece en el repositorio ni en los registros. Para obtenerlo, entra en el informe de ventas y pulsa **Informe de leads** arriba a la derecha.
 - **Sin datos personales:** no incluye el nombre, el email ni el teléfono de los contactos, solo la empresa. Cada empresa enlaza al lead en Salesforce, donde hace falta iniciar sesión.
+- **Exportar a Excel:** el botón descarga un archivo con la lista completa de leads y todas las tablas del informe, con los filtros aplicados. Tampoco incluye datos personales de los contactos.
 - **Cambiar el enlace** (por ejemplo, si se ha compartido con quien no debía): crea o cambia el secret `LEADS_ENLACE` con cualquier texto largo y lanza la Action. El enlace anterior deja de funcionar.
 - Si el paso del informe de leads falla (por ejemplo, porque el usuario de la integración no puede leer leads), el informe de ventas se publica igual, sin el botón.
 

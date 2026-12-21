@@ -122,6 +122,11 @@ const EN = {
   'Europa': 'Europe', 'Asia-Pacífico': 'Asia-Pacific', 'Latinoamérica': 'Latin America', 'Norteamérica': 'North America',
   'Oriente Medio y África': 'Middle East & Africa', 'Sin país': 'No country', 'Sin país en el lead': 'No country on lead',
   'Abrir en Salesforce': 'Open in Salesforce',
+  // Excel export
+  'Exportar a Excel': 'Export to Excel', 'Informe de leads': 'Leads report', 'Información': 'Information', 'Actualizado': 'Updated', 'Leads incluidos': 'Leads included',
+  'Fuente': 'Source system', 'Hojas de este archivo': 'Sheets in this file', 'Todos los leads': 'All leads', 'Última actividad': 'Last activity', 'Mes': 'Month',
+  'Semana - Nuevos': 'Week - New', 'Semana - Convertidos': 'Week - Converted', 'Semana - Ventas': 'Week - Sales', 'Por año': 'By year', 'Por mes': 'By month',
+  'Por origen': 'By source', 'Por estado': 'By status', 'Por propietario': 'By owner', 'Por región': 'By region', 'Por país': 'By country',
 };
 let LANG = 'es';
 try { LANG = localStorage.getItem('informe-lang') === 'en' ? 'en' : 'es'; } catch (e) {}
@@ -456,6 +461,87 @@ document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click
 const hideTips = () => document.querySelectorAll('.tip').forEach(t => { t.hidden = true; });
 window.addEventListener('scroll', hideTips, {passive: true});
 document.addEventListener('touchstart', e => { if (!e.target.closest('.chart')) hideTips(); }, {passive: true});
+// ---------- export to Excel: every table plus the full lead list, with the filters in use ----------
+// XL (the .xlsx writer) comes from src/app.js, so both reports produce files with the same design.
+const XL_NAMES = {'t-cnew': 'Semana - Nuevos', 't-cconv': 'Semana - Convertidos', 't-cwon': 'Semana - Ventas', 't-ab': 'Leads abiertos', 't-anio': 'Por año',
+  't-src': 'Por origen', 't-camp': 'Campañas', 't-feria': 'Ferias', 't-est': 'Por estado', 't-com': 'Por propietario', 't-reg': 'Por región', 't-pais': 'Por país', 't-won': 'Ventas ganadas'};
+function exportExcel(){
+  render();   // every table, including those in closed sections, with the current filters
+  const X = XL.S, activos = document.getElementById('activos').textContent.trim();
+  const txt = (v, b) => ({v: v == null || v === '—' ? '' : v, t: 's', s: X.cell[b].txt});
+  const num = (v, kind, b, w) => v == null || !isFinite(v) ? txt('', b) : {v, t: 'n', s: X.cell[b][kind], w};
+  const date = (iso, b) => iso ? {v: XL.serial(iso), t: 'n', s: X.cell[b].date, w: '00/00/0000'} : txt('', b);
+  const link = (v, url, b) => url ? {v, t: 's', s: X.link[b], url} : txt(v, b);
+  // table cell [shown, class, sortValue] -> Excel cell; sortValue is only the number shown when its format matches
+  const cell = (c, b) => {
+    const el = c[0] instanceof Node ? c[0] : null, raw = c[2];
+    if (el) {
+      if (el.tagName === 'A') return link(el.textContent, el.getAttribute('href'), b);
+      const q = el.querySelector('.cola'); return txt(q ? el.firstChild.textContent + ' (' + q.textContent + ')' : el.textContent, b);
+    }
+    const shown = String(c[0] == null ? '' : c[0]);
+    if (typeof raw === 'number' && isFinite(raw)) {
+      if (shown === F.eur(raw)) return num(Math.round(raw * 100) / 100, 'eur', b, shown);
+      if (shown === F.share(raw) || shown === F.pct(raw)) return num(raw, 'pct', b, shown);
+      if (shown === F.int(raw)) return num(raw, 'int', b, shown);
+    }
+    if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return date(raw, b);
+    return /^20\d\d$/.test(shown) ? num(+shown, 'txt', b, shown) : txt(shown, b);
+  };
+  const mk = (name, title, note, head, rows) => ({name: T(name), head: 2, heights: {0: 26, 2: 30},
+    rows: [[{v: title, t: 'title', s: X.sheetTitle}], [{v: note, t: 'title', s: X.note}], head.map(h => ({v: h, t: 's', s: X.header})), ...rows]});
+  const sheets = [];
+  // full lead list, one row per lead
+  const cols = [
+    ['Creado', (r, b) => date(r.creado, b)],
+    ['Empresa', (r, b) => link(r.empresa || T('(sin empresa)'), RAW.sf && r.id ? RAW.sf + '/' + r.id : '', b)],
+    ['Propietario', (r, b) => txt(ownerName(r.comercial, r.cola), b)],
+    ['País', (r, b) => txt(paisName(r.pais, r.code), b)],
+    ['Región', (r, b) => txt(regionName(r.region), b)],
+    ['Origen', (r, b) => txt(T(r.origen), b)],
+    ['Estado', (r, b) => txt(r.estado, b)],
+    ['Cuenta como', (r, b) => txt(T(CLASE[r.clase]), b)],
+    ['Valoración', (r, b) => txt(r.rating, b), 'rating'],
+    ['Campaña', (r, b) => txt(r.camp, b), 'camp'],
+    ['Feria', (r, b) => txt(r.feria, b), 'feria'],
+    ['Última actividad', (r, b) => date(r.act, b), 'act'],
+    ['Días sin actividad', (r, b) => r.clase === 'a' ? num(diasSin(r), 'int', b) : txt('', b), 'act'],
+    ['Convertido', (r, b) => date(r.conv, b)],
+    ['Etapa de la oportunidad', (r, b) => txt(r.opp ? r.opp.etapa : '', b), 'opp'],
+    ['Importe', (r, b) => num(r.opp ? r.opp.importe : null, 'eur', b), 'opp'],
+    ['Venta cerrada', (r, b) => date(won(r) ? r.opp.cierre : '', b), 'opp'],
+  ].filter(c => !c[2] || HAS(c[2]));
+  const leads = L.filter(r => match(r)).sort((a, b) => b.creado.localeCompare(a.creado));
+  if (leads.length) sheets.push(mk('Todos los leads', T('Todos los leads'), activos, cols.map(c => T(c[0])), leads.map((r, i) => cols.map(c => c[1](r, i % 2)))));
+  // the report's tables, complete and in the order shown
+  document.querySelectorAll('tbody[id]').forEach(tb => {
+    if (!tb._rows || !tb._rows.length || (tb.closest('.card') || {}).hidden || (tb.closest('#venta-block') || {}).hidden) return;
+    const ths = [...tb.closest('table').tHead.rows[0].cells], keep = ths.map(th => !th.dataset.campo || HAS(th.dataset.campo));
+    const h3 = tb.closest('.card').querySelector('h3'), sec = document.querySelector(`[aria-controls="${tb.closest('.sec-body').id}"] span`);
+    const note = tb.closest('#cambios-block') ? document.getElementById('cam-rango').textContent + ' ' + activos : activos;
+    sheets.push(mk(XL_NAMES[tb.id] || tb.id, (h3 || sec).textContent.trim(), note, ths.filter((_, i) => keep[i]).map(th => th.textContent.trim()),
+      sortRows(tb.id, tb._rows).map((r, i) => r.cells.filter((_, ci) => keep[ci]).map(c => cell(c, i % 2)))));
+    if (tb.id === 't-anio') {   // the monthly chart has no table on the page
+      const m = MESES[LANG].map(() => [0, 0, 0]); L.forEach(r => { if (match(r)) m[r.mes - 1][r.y]++; });
+      sheets.push(mk('Por mes', T('Leads por mes'), activos, [T('Mes'), ...YS.map(String)],
+        m.map((v, i) => [txt(MESES[LANG][i], i % 2), ...v.map((n, y) => y === 2 && i + 1 > RAW.mesActual ? txt('', i % 2) : num(n, 'int', i % 2))])));
+    }
+  });
+  const kv = (k, v) => [{v: T(k), t: 's', s: X.label}, {v, t: 's', s: X.value}];
+  const info = [[], [], [], [{v: T('Informe de leads · Uso interno').toUpperCase(), t: 's', s: X.eyebrow}],
+    [{v: document.querySelector('h1').textContent.trim(), t: 's', s: X.title}], [],
+    kv('Actualizado', document.querySelector('.topbar .meta').textContent.trim().replace(/^(Actualizado el|Updated)\s*/i, '')),
+    kv('Filtros', activos), kv('Leads incluidos', F.int(leads.length)), kv('Fuente', 'Salesforce'), [],
+    [{v: T('Hojas de este archivo'), t: 's', s: X.label}], ...sheets.map(sh => [{v: sh.name, t: 's', s: X.value}])];
+  let logo = null;
+  try { const img = document.querySelector('.topbar img'), h = 44;
+    logo = {png: Uint8Array.from(atob(img.src.split(',')[1]), ch => ch.charCodeAt(0)), w: Math.round(h * img.naturalWidth / img.naturalHeight), h}; } catch (e) {}
+  const blob = XL.book([{name: T('Información'), rows: info, widths: [32, 70], heights: {0: 20, 1: 20, 2: 14, 4: 30}, tab: 'FFEF3344'}, ...sheets], logo);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `${T('Informe de leads')} Inèdit ${RAW.hoy}.xlsx`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+document.getElementById('btn-excel').addEventListener('click', exportExcel);
 // ---------- collapsible sections: every visit starts with all of them closed ----------
 function setSection(btn, open){
   btn.setAttribute('aria-expanded', String(open));

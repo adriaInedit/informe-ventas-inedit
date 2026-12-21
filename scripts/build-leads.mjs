@@ -168,6 +168,11 @@ const salesHead = fs.readFileSync(path.join(ROOT, 'src/head.html'), 'utf8');
 const CSS = salesHead.slice(salesHead.indexOf('<style>') + 7, salesHead.indexOf('</style>')).replace('{{FONTFACES}}', '');   // same design as the sales report
 const head = fs.readFileSync(path.join(ROOT, 'src/leads/head.html'), 'utf8');
 const app = fs.readFileSync(path.join(ROOT, 'src/leads/app.js'), 'utf8');
+// the Excel writer (const XL = …) is shared with the sales report
+const salesApp = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+const xl0 = salesApp.indexOf('const XL = (() => {'), xl1 = salesApp.indexOf('\n})();\n', xl0);
+if (xl0 < 0 || xl1 < 0) throw new Error('No encuentro el generador de Excel (const XL) en src/app.js.');
+const XLSX = salesApp.slice(xl0, xl1 + 7);
 const d3 = fs.readFileSync(path.join(ROOT, 'node_modules/d3/dist/d3.min.js'), 'utf8');
 const asset = f => fs.readFileSync(path.join(ROOT, 'src/assets', f)).toString('base64');
 const FONTFACES = [400, 500, 600, 700, 800].map(w => `@font-face{font-family:"Exo 2";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${asset(`Exo2-${w}.woff2`)}) format("woff2")}`).join('\n');
@@ -182,7 +187,7 @@ const ph = {
 };
 const fill = s => s.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in ph ? String(ph[k]) : m));
 const html = fill(head)
-  + '<script>' + d3 + '</script>\n<script>\nconst RAW = ' + JSON.stringify(RAW).replace(/<\//g, '<\\/') + ';\n' + fill(app) + '</script>\n</body>\n</html>\n';
+  + '<script>' + d3 + '</script>\n<script>\nconst RAW = ' + JSON.stringify(RAW).replace(/<\//g, '<\\/') + ';\n' + XLSX + fill(app) + '</script>\n</body>\n</html>\n';
 
 const ruta = rutaLeads();
 const out = arg('--out') || (ruta ? path.join(ROOT, 'site', ruta, 'index.html') : null);
