@@ -19,6 +19,7 @@ const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pai
 // ---------- language ----------
 // Static page text is translated text node by text node (key = the Spanish text, trimmed).
 const EN = {
+  'Año fiscal': 'Fiscal year', 'Todos los años': 'All years', 'Top 15 clientes': 'Top 15 customers', 'Cuota': 'Share', 'Operaciones': 'Deals', 'Ticket medio': 'Average deal',
   'Exportar a Excel': 'Export to Excel', 'Actualizado': 'Updated', 'Filtros': 'Filters', 'Comparación «mismo periodo»': '"Same period" comparison',
   'Años fiscales': 'Fiscal years', 'Del 1 de abril al 31 de marzo': '1 April to 31 March', 'Fuente': 'Source', 'Hojas de este archivo': 'Sheets in this file', 'Información': 'Information', 'Informe de ventas': 'Sales report',
   'Años fiscales: todo el informe va del 1 de abril al 31 de marzo. «{{Y2}}» es del 1 de abril de {{Y2_INI}} al 31 de marzo de {{Y2_FIN}}.':
@@ -171,7 +172,7 @@ const TEXT_NODES = [];
 function collectText(){
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue;
-    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,datalist,.chart,#obj-com,#activos,#prod-nota,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango,.per')) continue;
+    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,datalist,.chart,#obj-com,#activos,#prod-nota,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango,.per,.fo,#lede-fy')) continue;
     TEXT_NODES.push([n, t]); }
 }
 function applyLang(){
@@ -273,27 +274,28 @@ function mensual(){
   return rows;
 }
 function group(key, extra){
-  const m = {};
+  const m = {}, K = FOCUS == null ? 2 : FOCUS, vk = 'v' + K;   // share, deals and average deal are for the focused year (by default the current one)
   VS.forEach(r => { if (!match(r, key)) return;
     const o = m[r[key]] = m[r[key]] || Object.assign({[key]: r[key], v0: 0, v1: 0, v2: 0, e0: 0, e1: 0, e2: 0, ops2: 0}, extra ? extra(r) : {});
-    o['v' + r.y] += r.importe; o['e' + r.y] += r.ytd; if (r.y === 2) o.ops2 += r.operaciones; });
-  const rows = Object.values(m).filter(o => o.v0 || o.v1 || o.v2);
-  const tot = sum(rows, o => o.v2);
-  rows.forEach(o => { o.var_10 = o.v0 ? o.v1 / o.v0 - 1 : null; o.var_21 = o.e1 ? o.e2 / o.e1 - 1 : null; o.cuota = tot ? o.v2 / tot : null; o.ticket = o.ops2 ? o.v2 / o.ops2 : null; });
-  return rows.sort((a, b) => b.v2 - a.v2 || b.v1 - a.v1);
+    o['v' + r.y] += r.importe; o['e' + r.y] += r.ytd; if (r.y === K) o.ops2 += r.operaciones; });
+  const rows = Object.values(m).filter(o => FOCUS == null ? (o.v0 || o.v1 || o.v2) : (o[vk] || (K > 0 && o['v' + (K - 1)])));
+  const tot = sum(rows, o => o[vk]);
+  rows.forEach(o => { o.var_10 = o.v0 ? o.v1 / o.v0 - 1 : null; o.var_21 = o.e1 ? o.e2 / o.e1 - 1 : null; o.cuota = tot ? o[vk] / tot : null; o.ticket = o.ops2 ? o[vk] / o.ops2 : null;
+    if (FOCUS != null) o.var_21 = varFocus(o); });
+  return rows.sort((a, b) => b[vk] - a[vk] || (K > 0 ? b['v' + (K - 1)] - a['v' + (K - 1)] : 0));
 }
 function lider(rows, key){ const s = rows.map(o => ({c: o[key], code: o.code, inc: o.e2 - o.e1})).sort((a, b) => b.inc - a.inc); return s.length && s[0].inc > 0 ? s[0] : null; }
 function topClientes(){
   const m = {};
   CS.forEach(r => { if (!match(r)) return; const o = m[r.cliente] = m[r.cliente] || {cliente: r.cliente, comercial: r.comercial, tipo: r.tipo, pais: r.pais, code: r.code, v0: 0, v1: 0, v2: 0, e1: 0, e2: 0}; o['v' + r.y] += r.importe; if (r.y > 0) o['e' + r.y] += r.ytd; });
-  const rows = Object.values(m); rows.forEach(o => { o.total = o.v0 + o.v1 + o.v2; o.var_21 = o.e1 ? o.e2 / o.e1 - 1 : null; });
-  return rows.sort((a, b) => b.total - a.total).slice(0, 15);
+  const rows = Object.values(m); rows.forEach(o => { o.total = FOCUS == null ? o.v0 + o.v1 + o.v2 : o['v' + FOCUS]; o.var_21 = FOCUS == null ? (o.e1 ? o.e2 / o.e1 - 1 : null) : varFocus(o); });
+  return rows.filter(o => o.total > 0).sort((a, b) => b.total - a.total).slice(0, 15);
 }
 function dinamica(){
   const m = {};
   CS.forEach(r => { if (!match(r) || !(r.importe > 0)) return; const o = m[r.cliente] = m[r.cliente] || [0, 0, 0]; o[r.y] += r.importe; });
   const acc = Object.values(m);
-  return [1, 2].map(y => { let nN = 0, vN = 0, nR = 0, vR = 0, nL = 0, vL = 0;
+  return [1, 2].filter(y => FOCUS == null || y === FOCUS).map(y => { let nN = 0, vN = 0, nR = 0, vR = 0, nL = 0, vL = 0;
     acc.forEach(v => { const prev = y === 1 ? v[0] > 0 : (v[0] > 0 || v[1] > 0);
       if (v[y] > 0) { if (prev) { nR++; vR += v[y]; } else { nN++; vN += v[y]; } }
       if (v[y - 1] > 0 && !(v[y] > 0)) { nL++; vL += v[y - 1]; } });
@@ -496,6 +498,35 @@ function renderCambios(){
     retroceden: CE ? moves.filter(m => m === 'down').length : null, perdidas: CE ? moves.filter(m => m === 'lost').length : null};
 }
 
+// ---------- one fiscal year at a time: that year's figures plus its change versus the year before ----------
+let FOCUS = null;   // null = all three years; 0, 1 or 2 = that fiscal year only
+const YK = () => FOCUS == null ? [0, 1, 2] : FOCUS === 0 ? [0] : [FOCUS - 1, FOCUS];   // years drawn in charts
+// change of the focused year: the current year against the same period of the year before, a past year as full years
+const varFocus = o => FOCUS === 2 ? (o.e1 ? o.e2 / o.e1 - 1 : null) : FOCUS === 1 ? (o.v0 ? o.v1 / o.v0 - 1 : null) : null;
+function applyFocus(){
+  const on = FOCUS != null;
+  document.body.classList.toggle('focus', on);
+  document.body.classList.toggle('focus-past', on && FOCUS < 2);
+  document.querySelectorAll('th[data-yr]').forEach(th => { th.hidden = on && +th.dataset.yr !== FOCUS; });
+  document.querySelectorAll('th[data-var="10"]').forEach(th => { th.hidden = on; });
+  document.querySelectorAll('th[data-var="f"]').forEach(th => { th.hidden = on && FOCUS === 0;
+    th.querySelector('.fo').textContent = on && FOCUS > 0 ? (LANG === 'en' ? 'Change vs ' : 'Var. vs ') + YS[FOCUS - 1] + (FOCUS === 2 ? (LANG === 'en' ? ' (same period)' : ' (mismo periodo)') : '') : ''; });
+  document.querySelectorAll('th[data-cur]').forEach(th => { th.querySelector('.fo').textContent = on ? T(th.dataset.cur) + ' ' + YS[FOCUS] : ''; });
+  document.querySelectorAll('.fo[data-fo="y"]').forEach(el => { el.textContent = on ? YS[FOCUS] : ''; });
+  document.querySelectorAll('.card[data-yr], .legend [data-yr]').forEach(el => { el.hidden = on && !YK().includes(+el.dataset.yr); });
+  document.querySelectorAll('.kpis .card[data-yr]').forEach(el => { el.hidden = on && +el.dataset.yr !== FOCUS; });
+  const past = on && FOCUS < 2, lf = document.getElementById('lede-fy');
+  document.getElementById('lede-main').hidden = past; lf.hidden = !past;
+  if (past) {
+    const r = resumen()[FOCUS], pr = FOCUS > 0 ? resumen()[FOCUS - 1] : null, ch = pr && pr.importe ? r.importe / pr.importe - 1 : null;
+    const b = document.createElement('b'); b.textContent = F.short(r.importe);
+    const c = document.createElement('b'); if (ch != null) { c.textContent = F.pct(ch); c.className = ch > 0 ? 'good' : ch < 0 ? 'bad' : ''; }
+    lf.replaceChildren(LANG === 'en' ? `In ${YS[FOCUS]} (1 April – 31 March), won sales totalled ` : `En ${YS[FOCUS]} (del 1 de abril al 31 de marzo) se ganaron `, b,
+      LANG === 'en' ? ` across ${F.int(r.operaciones)} deals` : ` en ventas con ${F.int(r.operaciones)} operaciones`,
+      ...(ch != null ? [LANG === 'en' ? ': ' : ': ', c, LANG === 'en' ? ` versus ${YS[FOCUS - 1]}.` : ` frente a ${YS[FOCUS - 1]}.`] : ['.']));
+  }
+}
+
 // ---------- comparison period: the same dates in each fiscal year ----------
 // a date's position in the fiscal year is (month within the fiscal year) * 100 + day, e.g. 1 April = 101
 const posOf = iso => { const m = +iso.slice(5, 7), d = +iso.slice(8, 10); return (((m - RAW.fs + 12) % 12) + 1) * 100 + d; };
@@ -640,8 +671,9 @@ function exportExcel(){
   const S_ = XL.S, used = new Set();
   const sheetName = base => { let n = String(base || 'Tabla').replace(/\//g, '-').replace(/[\[\]:*?\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Tabla', k = 2;
     while (used.has(n.toLowerCase())) { const suf = ' (' + k++ + ')'; n = n.slice(0, 31 - suf.length) + suf; } used.add(n.toLowerCase()); return n; };
+  const visText = el => { const c = el.cloneNode(true); c.querySelectorAll(FOCUS != null ? '.nf' : '.fo').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
   const title = el => { const card = el.closest('.card'), h = card && card.querySelector('h3');
-    if (h && h.textContent.trim()) return h.textContent.trim();
+    if (h && h.textContent.trim()) return visText(h);
     const body = el.closest('.sec-body'), btn = body && document.querySelector(`[aria-controls="${body.id}"] span`); return btn ? btn.textContent.trim() : 'Tabla'; };
   const hiddenBlock = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (e.hidden && !e.classList.contains('sec-body')) return true; return false; };
   const cell = (c, band) => {
@@ -654,17 +686,19 @@ function exportExcel(){
     if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return {v: XL.serial(raw), t: 'n', s: st.date, w: '00/00/0000'};
     return {v: shown === '—' ? '' : shown, t: 's', s: st.txt};
   };
-  const ctx = (document.getElementById('activos').textContent.trim() + (perDefault() ? ' · ' + T('Comparación «mismo periodo»') + ': ' + perText('r') : '')).replace(/\s+/g, ' ');
+  const ctx = (document.getElementById('activos').textContent.trim() + (perDefault() && !(FOCUS != null && FOCUS < 2) ? ' · ' + T('Comparación «mismo periodo»') + ': ' + perText('r') : '')).replace(/\s+/g, ' ');
   const sheets = [];
   document.querySelectorAll('tbody').forEach(tb => {
     if (!tb._rows || !tb._rows.length || hiddenBlock(tb)) return;
-    const table = tb.closest('table'), head = table.tHead ? [...table.tHead.rows[table.tHead.rows.length - 1].cells] : [];
+    if (document.body.classList.contains('focus-past') && tb.closest('#cambios-block,#pipe-block,#obj-block')) return;
+    const table = tb.closest('table'), ths = table.tHead ? [...table.tHead.rows[table.tHead.rows.length - 1].cells] : [], keep = ths.map(th => !th.hidden), head = ths.filter(th => !th.hidden);
     let rows = sortRows(tb.id, tb._rows);
     if (tb.id === 't-opp' && !SORT['t-opp']) rows = rows.slice().sort((x, y) => (y.cells[6][2] || 0) - (x.cells[6][2] || 0));
     const name = title(tb);
     sheets.push({name: sheetName(name), head: 2, heights: {0: 26, 2: 30},
       rows: [[{v: name, t: 'title', s: S_.sheetTitle}], [{v: ctx, t: 'title', s: S_.note}],
-        head.map(th => ({v: th.textContent.trim(), t: 's', s: S_.header})), ...rows.map((r, i) => r.cells.map(c => cell(c, i % 2)))]});
+        head.map(th => ({v: (th.querySelector('.fo') && FOCUS != null && th.querySelector('.fo').textContent ? th.querySelector('.fo') : th.querySelector('.nf') || th).textContent.trim(), t: 's', s: S_.header})),
+        ...rows.map((r, i) => r.cells.filter((c, ci) => keep[ci] !== false).map(c => cell(c, i % 2)))]});
   });
   const L = (k, v) => [{v: T(k), t: 's', s: S_.label}, {v, t: 's', s: S_.value}];
   const info = [[], [], [], [{v: T('Informe comercial · Uso interno').toUpperCase(), t: 's', s: S_.eyebrow}],
@@ -698,7 +732,7 @@ function measure(svg, texts){ const g = svg.append('g'); let w = 0; texts.forEac
 function emptyMsg(el){ const p = document.createElement('p'); p.className = 'empty'; p.textContent = T('Sin ventas con estos filtros.'); el.appendChild(p); }
 function hbars(el, rows, lab, label, aria, sel, onClick){
   el.replaceChildren(); if (!rows.length) return emptyMsg(el);
-  const keys = ['v0', 'v1', 'v2'];
+  const keys = YK().map(y => 'v' + y);
   const tip = tipFor(el);
   const W = el.clientWidth || 500, bh = 10, gh = keys.length * bh + 14, H = rows.length * gh + 6;
   const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', aria);
@@ -708,11 +742,11 @@ function hbars(el, rows, lab, label, aria, sel, onClick){
   const x = d3.scaleLinear().domain([0, max]).range([0, Math.max(10, W - ml - mr)]);
   rows.forEach((r, i) => {
     const g = svg.append('g').attr('transform', `translate(0,${i * gh + 3})`).attr('class', 'hit').style('opacity', sel && r[lab] !== sel ? 0.3 : 1);
-    const txt = label(r) + '\n' + keys.map((k, j) => YS[j] + ': ' + F.eur(r[k])).join('\n') + '\n' + T('Clic para filtrar');
+    const txt = label(r) + '\n' + keys.map(k => YS[+k[1]] + ': ' + F.eur(r[k])).join('\n') + '\n' + T('Clic para filtrar');
     g.append('rect').attr('y', -3).attr('width', W).attr('height', gh).style('fill', 'transparent');
     g.append('text').attr('x', ml - 8).attr('y', keys.length * bh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(label(r));
     keys.forEach((k, j) => { const v = Math.max(0, r[k]);
-      g.append('rect').attr('x', ml).attr('y', j * bh).attr('height', bh - 2).attr('width', x(v)).style('fill', COLS[j]);
+      g.append('rect').attr('x', ml).attr('y', j * bh).attr('height', bh - 2).attr('width', x(v)).style('fill', COLS[+k[1]]);
       if (j === 2) g.append('text').attr('x', ml + x(v) + 4).attr('y', j * bh + bh / 2 - 1).attr('dy', '0.35em').text(F.short(r[k])); });
     g.on('mousemove', ev => tip.show(ev, txt)).on('mouseleave', () => tip.hide()).on('click', () => { tip.hide(); onClick(r[lab]); });
   });
@@ -731,7 +765,7 @@ function drawAnual(el, rows){
   svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--axis)');
 }
 function drawMensual(el, rows){
-  const keys = ['v0', 'v1', 'v2'];
+  const keys = YK().map(y => 'v' + y);
   el.replaceChildren(); const tip = tipFor(el);
   const W = el.clientWidth || 400, H = 260;
   const svg = d3.select(el).insert('svg', '.tip').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', T('Ventas ganadas por mes'));
@@ -746,11 +780,11 @@ function drawMensual(el, rows){
   keys.forEach((k, j) => {
     // the current year is drawn only up to the current month
     const pts = j === 2 ? rows.filter(r => r.mes <= RAW.mesActual) : rows;
-    svg.append('path').datum(pts).attr('d', d3.line().x(r => x(r.nombre_mes)).y(r => y(r[k]))).style('fill', 'none').style('stroke', COLS[j]).style('stroke-width', 2);
-    pts.forEach(r => svg.append('circle').attr('cx', x(r.nombre_mes)).attr('cy', y(r[k])).attr('r', 3).style('fill', COLS[j])); });
+    svg.append('path').datum(pts).attr('d', d3.line().x(r => x(r.nombre_mes)).y(r => y(r[k]))).style('fill', 'none').style('stroke', COLS[+k[1]]).style('stroke-width', 2);
+    pts.forEach(r => svg.append('circle').attr('cx', x(r.nombre_mes)).attr('cy', y(r[k])).attr('r', 3).style('fill', COLS[+k[1]])); });
   const bw = (W - ml) / rows.length;
   rows.forEach(r => svg.append('rect').attr('x', x(r.nombre_mes) - bw / 2).attr('width', bw).attr('y', 0).attr('height', H).style('fill', 'transparent')
-    .on('mousemove', ev => tip.show(ev, r.nombre_mes + '\n' + keys.map((k, j) => YS[j] + ': ' + F.eur(r[k])).join('\n'))).on('mouseleave', () => tip.hide()));
+    .on('mousemove', ev => tip.show(ev, r.nombre_mes + '\n' + keys.map(k => YS[+k[1]] + ': ' + F.eur(r[k])).join('\n'))).on('mouseleave', () => tip.hide()));
 }
 // a cell is [shown, class, sortValue]; sortValue defaults to the shown text
 const N = (v, fmt, cls) => [v == null || !isFinite(v) ? '—' : F[fmt](v), cls, v];
@@ -797,10 +831,11 @@ function rowsInto(tb, rows){
   let ordered = sortRows(tb.id, rows);
   if (tb.id === 't-opp' && !SORT['t-opp']) ordered = rows.slice().sort((x, y) => (y.cells[6][2] || 0) - (x.cells[6][2] || 0));
   if (tb._limit) ordered = ordered.slice(0, tb._limit);
+  const th = tb.closest('table').tHead, hid = th ? [...th.rows[th.rows.length - 1].cells].map(c => c.hidden) : [];
   tb.replaceChildren(...ordered.map(r => { const tr = document.createElement('tr');
     if (r.onClick) { tr.className = 'click'; tr.tabIndex = 0; tr.onclick = r.onClick; tr.onkeydown = e => { if (e.key === 'Enter') r.onClick(); }; }
     if (r.sel) tr.classList.add('sel');
-    r.cells.forEach(c => { const td = document.createElement('td'); if (c[0] instanceof Node) td.append(c[0]); else td.textContent = c[0]; if (c[1]) td.className = c[1]; tr.appendChild(td); });
+    r.cells.forEach((c, i) => { const td = document.createElement('td'); if (c[0] instanceof Node) td.append(c[0]); else td.textContent = c[0]; if (c[1]) td.className = c[1]; if (hid[i]) td.hidden = true; tr.appendChild(td); });
     return tr; }));
 }
 function fillSelect(sel, list, cur, all, onPick, label){
@@ -810,6 +845,7 @@ function fillSelect(sel, list, cur, all, onPick, label){
 const uniqBy = (a, label) => [...new Set(a)].sort((x, y) => (label ? label(x) : x).localeCompare(label ? label(y) : y, LANG));
 
 function render(){
+  applyFocus();
   const res = resumen(), pc = group('comercial'), pr = group('region'), pp = group('pais', r => ({region: r.region, code: r.code}));
   const obj = renderObjetivos();
   const pipe = renderPipeline();
@@ -832,12 +868,14 @@ function render(){
   fillSelect(document.getElementById('sel-reg'), regs, S.region, T('Todas las regiones'), v => setF({region: v, pais: ''}), regionName);
   fillSelect(document.getElementById('sel-pais'), paises, S.pais, T('Todos los países'), v => setF({pais: v}), x => paisName(x));
   document.querySelectorAll('.per').forEach(el => { el.textContent = perText(el.dataset.per); });
+  fillSelect(document.getElementById('sel-fy'), ['2', '1', '0'], FOCUS == null ? '' : String(FOCUS), T('Todos los años'), v => { FOCUS = v === '' ? null : +v; render(); }, v => YS[+v]);
   const act = document.getElementById('activos');
   const parts = [S.comercial, S.tipo && T(S.tipo), S.region && regionName(S.region), S.pais && paisName(S.pais), prodLabel()].filter(Boolean);
   renderProd();
+  if (FOCUS != null) parts.unshift((LANG === 'en' ? 'fiscal year ' : 'año fiscal ') + YS[FOCUS]);
   if (!perDefault()) parts.push((LANG === 'en' ? 'comparing ' : 'comparando ') + perText('r'));
   act.replaceChildren(); if (parts.length) { const b = document.createElement('b'); b.textContent = parts.join(' · '); act.append(T('Mostrando solo: '), b); } else act.append(T('Mostrando todos los comerciales, regiones y países.'));
-  drawAnual(document.getElementById('ch-anual'), res);
+  drawAnual(document.getElementById('ch-anual'), res.filter(r => YK().includes(r.anio)));
   drawMensual(document.getElementById('ch-mensual'), mensual());
   hbars(document.getElementById('ch-com'), pc, 'comercial', r => r.comercial, T('Ventas por comercial'), S.comercial, v => toggle('comercial', v));
   const pt = group('tipo');
@@ -862,7 +900,7 @@ function setLang(l){
 }
 document.getElementById('opp-more').addEventListener('click', () => { SP.todas = !SP.todas; render(); });
 document.getElementById('btn-salir').addEventListener('click', () => { try { localStorage.removeItem('informe-acceso'); } catch (e) {} location.reload(); });
-document.getElementById('btn-limpiar').addEventListener('click', () => { document.getElementById('sel-prod').value = ''; Object.assign(S, {comercial: '', tipo: '', region: '', pais: ''}); document.getElementById('per-desde').value = PER_DEF.desde; document.getElementById('per-hasta').value = PER_DEF.hasta; if (!perDefault()) { Object.assign(PER, PER_DEF); applyPeriod(); } if (P_.set) setProd(''); else render(); });
+document.getElementById('btn-limpiar').addEventListener('click', () => { document.getElementById('sel-prod').value = ''; Object.assign(S, {comercial: '', tipo: '', region: '', pais: ''}); FOCUS = null; document.getElementById('per-desde').value = PER_DEF.desde; document.getElementById('per-hasta').value = PER_DEF.hasta; if (!perDefault()) { Object.assign(PER, PER_DEF); applyPeriod(); } if (P_.set) setProd(''); else render(); });
 // picking from the list (or emptying the box) filters at once; free text filters on Enter or when leaving the box
 const inpProd = document.getElementById('sel-prod');
 inpProd.addEventListener('input', () => { if (!inpProd.value.trim() || (PROD && PROD.some((p, i) => prodName(i) === inpProd.value))) setProd(inpProd.value); });
