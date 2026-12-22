@@ -50,6 +50,7 @@ jobs:
           OBJETIVOS: ${{ secrets.OBJETIVOS }}
           LEADS_OK: ${{ steps.leads.outcome == 'success' }}
           LEADS_ENLACE: ${{ secrets.LEADS_ENLACE }}
+          DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
         run: node scripts/build.mjs
 
       - name: Cifrar para cada usuario

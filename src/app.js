@@ -19,6 +19,7 @@ const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pai
 // ---------- language ----------
 // Static page text is translated text node by text node (key = the Spanish text, trimmed).
 const EN = {
+  'Actualizar ahora': 'Update now',
   'Año fiscal': 'Fiscal year', 'Todos los años': 'All years', 'Top 15 clientes': 'Top 15 customers', 'Cuota': 'Share', 'Operaciones': 'Deals', 'Ticket medio': 'Average deal',
   'Exportar a Excel': 'Export to Excel', 'Actualizado': 'Updated', 'Filtros': 'Filters', 'Comparación «mismo periodo»': '"Same period" comparison',
   'Años fiscales': 'Fiscal years', 'Del 1 de abril al 31 de marzo': '1 April to 31 March', 'Fuente': 'Source', 'Hojas de este archivo': 'Sheets in this file', 'Información': 'Information', 'Informe de ventas': 'Sales report',
@@ -172,7 +173,7 @@ const TEXT_NODES = [];
 function collectText(){
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue;
-    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,datalist,.chart,#obj-com,#activos,#prod-nota,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango,.per,.fo,#lede-fy')) continue;
+    if (!t.trim() || n.parentElement.closest('script,style,[data-k],tbody,select,datalist,.chart,#obj-com,#activos,#prod-nota,#obj-who,#opp-title,#opp-count,#opp-more,#cam-rango,.per,.fo,#lede-fy,#sync-txt')) continue;
     TEXT_NODES.push([n, t]); }
 }
 function applyLang(){
@@ -721,6 +722,49 @@ function exportExcel(){
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 document.getElementById('btn-excel').addEventListener('click', exportExcel);
+
+// ---------- "Update now": starts the GitHub workflow that reads Salesforce and republishes this page ----------
+const SYNC = {{SYNC}};
+(() => {
+  const btn = document.getElementById('btn-sync'), txt = document.getElementById('sync-txt');
+  if (!SYNC || !btn) return;
+  btn.hidden = false;
+  const API = `https://api.github.com/repos/${SYNC.r}/actions`, H = {Authorization: 'Bearer ' + SYNC.t, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+  const msg = {es: {idle: 'Actualizar ahora', run: 'Actualizando con Salesforce… (unos 2 min)', pub: 'Publicando…', ok: 'Listo, recargando…', err: 'No se ha podido actualizar. Reintentar'},
+    en: {idle: 'Update now', run: 'Updating from Salesforce… (about 2 min)', pub: 'Publishing…', ok: 'Done, reloading…', err: 'Could not update. Retry'}};
+  const say = (k, busy) => { txt.textContent = msg[LANG][k]; btn.disabled = !!busy; btn.classList.toggle('busy', !!busy); btn.classList.toggle('err', k === 'err'); };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const latest = async q => { const r = await fetch(`${API}/workflows/${SYNC.w}/runs?per_page=1${q || ''}`, {headers: H, cache: 'no-store'}); if (!r.ok) throw r.status; return (await r.json()).workflow_runs[0]; };
+  btn.addEventListener('click', async () => {
+    say('run', true);
+    try {
+      const t0 = Date.now() - 5000;
+      // a run already going (the scheduled one, or someone else's click) is followed instead of starting another
+      let run = (await latest('&status=in_progress')) || (await latest('&status=queued'));
+      if (!run) {
+        const r = await fetch(`${API}/workflows/${SYNC.w}/dispatches`, {method: 'POST', headers: H, body: JSON.stringify({ref: 'main'})});
+        if (!r.ok) throw r.status;
+        for (let i = 0; i < 20 && !run; i++) { await sleep(3000); const x = await latest('&event=workflow_dispatch'); if (x && Date.parse(x.created_at) >= t0) run = x; }
+        if (!run) throw 'no-run';
+      }
+      for (let i = 0; i < 80; i++) {   // up to about 8 minutes
+        await sleep(6000);
+        const r = await fetch(`${API}/runs/${run.id}`, {headers: H, cache: 'no-store'}); if (!r.ok) continue;
+        run = await r.json();
+        if (run.status !== 'completed') { if (Date.now() - Date.parse(run.created_at) > 60000) say('pub', true); continue; }
+        if (run.conclusion !== 'success') throw run.conclusion;
+        say('ok', true);
+        await sleep(8000);   // let GitHub Pages serve the new version
+        try { await fetch(location.href, {cache: 'reload'}); } catch (e) {}
+        location.reload();
+        return;
+      }
+      throw 'timeout';
+    } catch (e) { say('err', false); }
+  });
+  // keep the button text in the chosen language
+  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => { if (!btn.disabled) say(btn.classList.contains('err') ? 'err' : 'idle', false); }));
+})();
 
 // ---------- drawing helpers ----------
 function tipFor(el){

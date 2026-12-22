@@ -68,6 +68,13 @@ svg text{fill:var(--muted);font-size:12.5px;font-family:var(--font-brand)}
 .fbar{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-end;margin:0 0 var(--space-8);position:sticky;top:0;z-index:4;border-color:var(--border)}
 .fbar label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--heading);flex:1 1 190px;min-width:0}
 select,.fbar input{font:inherit;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--white);color:var(--ink);width:100%}
+.sync{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;color:var(--dark-blue);background:#fff;border:1px solid var(--border);border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.sync:hover{border-color:var(--dark-blue)}
+.sync[disabled]{cursor:progress;color:var(--cool-gray)}
+.sync.busy .sync-ic{display:inline-block;animation:spin 1s linear infinite}
+.sync.err{color:var(--down);border-color:var(--down)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sync.busy .sync-ic{animation:none}}
 .fo{display:none}
 body.focus .fo{display:inline}
 body.focus .nf{display:none}
@@ -153,7 +160,7 @@ td.over{color:var(--down);font-weight:700}
 </style>
 </head>
 <body>
-<header class="topbar"><div class="in"><img src="{{LOGO}}" alt="Fiery Inèdit"><div class="tb-r"><span class="meta">Actualizado el {{ACTUALIZADO}}</span><div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>{{ENLACE_LEADS}}<button type="button" class="linkbtn" id="btn-salir">Cerrar sesión</button></div></div></header>
+<header class="topbar"><div class="in"><img src="{{LOGO}}" alt="Fiery Inèdit"><div class="tb-r"><span class="meta">Actualizado el {{ACTUALIZADO}}</span><button type="button" class="sync" id="btn-sync" hidden><span class="sync-ic" aria-hidden="true">↻</span><span id="sync-txt">Actualizar ahora</span></button><div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>{{ENLACE_LEADS}}<button type="button" class="linkbtn" id="btn-salir">Cerrar sesión</button></div></div></header>
 <div class="wrap">
 <span class="eyebrow">Informe comercial · Uso interno</span>
 <h1>Evolución de las ventas {{Y0}}–{{Y2}}</h1>

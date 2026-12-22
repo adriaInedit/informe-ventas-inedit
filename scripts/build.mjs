@@ -283,6 +283,9 @@ const ph = {
   FONTFACES, LOGO: 'data:image/png;base64,' + asset('fiery-inedit_logo.png'),
   Y0: fyLabel(YEARS[0]), Y1: fyLabel(YEARS[1]), Y2: fyLabel(YEARS[2]),
   Y0S: fyLabel(YEARS[0]).slice(2), Y1S: fyLabel(YEARS[1]).slice(2), Y2S: fyLabel(YEARS[2]).slice(2),
+  // "Update now" button: a GitHub token that can only start this repository's workflow. It goes only into the
+  // encrypted page (never into the repository or the logs); without it the button is not shown.
+  SYNC: JSON.stringify(process.env.DISPATCH_TOKEN ? {t: process.env.DISPATCH_TOKEN, r: process.env.GITHUB_REPOSITORY || 'adriaInedit/informe-ventas-inedit', w: 'actualizar.yml'} : null),
   FY_DESDE: FY_INI(YEARS[2]), FY_HASTA: FY_FIN(YEARS[2]), HOY_ISO: HOY,
   Y0_INI: YEARS[0], Y2_INI: YEARS[2], Y2_FIN: YEARS[2] + 1,
   CORTE: `${NOW.d} de ${MESES[NOW.m - 1]}`, CORTE_C: `${NOW.d} ${MES_C[NOW.m - 1]}`,
