@@ -762,6 +762,7 @@ const SYNC = {{SYNC}};
       throw 'timeout';
     } catch (e) { say('err', false); }
   });
+  say('idle', false);
   // keep the button text in the chosen language
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => { if (!btn.disabled) say(btn.classList.contains('err') ? 'err' : 'idle', false); }));
 })();
