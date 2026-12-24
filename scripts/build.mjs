@@ -187,6 +187,8 @@ const vAgg = new Map(), cAgg = new Map();
 // every won sale with its position in the fiscal year, so the page can recompute the comparison for any date range:
 // [index in RAW.v, index in RAW.c or -1, month within fiscal year * 100 + day, amount]
 const DET = [];
+// name, customer and close date of each of those sales (same order as DET and LIN), for the full list in the Excel export
+const VEN = [];
 for (const r of recs) {
   const [y, m, d] = r.closeDate.split('-').map(Number);
   const yi = YEARS.indexOf(fyOf(y, m)); if (yi < 0) continue;
@@ -211,6 +213,7 @@ for (const r of recs) {
     cIdx = c.i;
   }
   DET.push([v.i, cIdx, pos, Math.round(amt * 100) / 100]);
+  VEN.push([r.name || '', CLI.get(r.account), r.closeDate]);
 }
 const round = a => a.map((x, i) => (i >= 5 ? Math.round(x) : x));
 // open opportunities, one row each: [name, cli, com, pais, tipo, stageIdx, amount, prob, closeDate, lines]
@@ -261,7 +264,7 @@ const CAMBIOS = {
 const RAW = {
   years: YEARS.map(fyLabel), fy: YEARS, fs: FS, fyFin: FY_FIN(YEARS[2]), mesActual: FM_NOW,
   com: COM.list, pais: PAIS.list.map(k => k.split('\u0000')), cli: CLI.list, tipo: TIPO.list, etapas: STG.list, open: openRows, hoy: `${NOW.y}-${String(NOW.m).padStart(2, '0')}-${String(NOW.d).padStart(2, '0')}`,
-  v: [...vAgg.values()].map(x => round([...x])), c: [...cAgg.values()].map(x => round([...x])), d: DET, obj: OBJ, cambios: CAMBIOS,
+  v: [...vAgg.values()].map(x => round([...x])), c: [...cAgg.values()].map(x => round([...x])), d: DET, ven: VEN, obj: OBJ, cambios: CAMBIOS,
   prod: PRODUCTOS ? PROD : null, lin: PRODUCTOS ? LIN : null,
 };
 

@@ -21,7 +21,7 @@ const C = RAW.c.map(r => ({cliente: RAW.cli[r[0]], comercial: RAW.com[r[1]], pai
 const EN = {
   'Actualizar ahora': 'Update now',
   'Año fiscal': 'Fiscal year', 'Todos los años': 'All years', 'Top 15 clientes': 'Top 15 customers', 'Cuota': 'Share', 'Operaciones': 'Deals', 'Ticket medio': 'Average deal',
-  'Exportar a Excel': 'Export to Excel', 'Actualizado': 'Updated', 'Filtros': 'Filters', 'Comparación «mismo periodo»': '"Same period" comparison',
+  'Semana': 'Week', 'Exportar a Excel': 'Export to Excel', 'Actualizado': 'Updated', 'Filtros': 'Filters', 'Comparación «mismo periodo»': '"Same period" comparison',
   'Años fiscales': 'Fiscal years', 'Del 1 de abril al 31 de marzo': '1 April to 31 March', 'Fuente': 'Source', 'Hojas de este archivo': 'Sheets in this file', 'Información': 'Information', 'Informe de ventas': 'Sales report',
   'Años fiscales: todo el informe va del 1 de abril al 31 de marzo. «{{Y2}}» es del 1 de abril de {{Y2_INI}} al 31 de marzo de {{Y2_FIN}}.':
     'Fiscal years: the whole report runs from 1 April to 31 March. "{{Y2}}" is 1 April {{Y2_INI}} to 31 March {{Y2_FIN}}.',
@@ -691,13 +691,31 @@ function exportExcel(){
   };
   const ctx = (document.getElementById('activos').textContent.trim() + (perDefault() && !(FOCUS != null && FOCUS < 2) ? ' · ' + T('Comparación «mismo periodo»') + ': ' + perText('r') : '')).replace(/\s+/g, ' ');
   const sheets = [];
+  // every closed sale, one row each: a sheet for the chosen fiscal year, or one per year (latest first) when none is chosen
+  (FOCUS == null ? [2, 1, 0] : [FOCUS]).forEach(y => {
+    const rows = [];
+    (RAW.ven || []).forEach(([nombre, cli, fecha], i) => {
+      const v = V[RAW.d[i][0]]; if (v.y !== y || !match(v)) return;
+      const importe = P_.set ? prodAmount(LIN[i][7]) : RAW.d[i][3]; if (importe == null) return;
+      rows.push({nombre, cliente: RAW.cli[cli], fecha, importe, v});
+    });
+    if (!rows.length) return;
+    rows.sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const name = T('Ventas cerradas') + ' ' + YS[y], total = sum(rows, r => r.importe);
+    const txt = (v, b) => ({v, t: 's', s: S_.cell[b].txt});
+    sheets.push({name: sheetName(name), head: 2, heights: {0: 26, 2: 30},
+      rows: [[{v: name, t: 'title', s: S_.sheetTitle}], [{v: `${F.int(rows.length)} ${T('operaciones')} · ${F.eur(total)} · ${document.getElementById('activos').textContent.trim()}`, t: 'title', s: S_.note}],
+        ['Fecha de cierre', 'Oportunidad', 'Cliente', 'Comercial', 'Tipo de cliente', 'País', 'Región', 'Importe'].map(h => ({v: T(h), t: 's', s: S_.header})),
+        ...rows.map((r, i) => { const b = i % 2; return [{v: XL.serial(r.fecha), t: 'n', s: S_.cell[b].date, w: '00/00/0000'}, txt(r.nombre, b), txt(r.cliente, b), txt(r.v.comercial, b),
+          txt(T(r.v.tipo), b), txt(paisName(r.v.pais, r.v.code), b), txt(regionName(r.v.region), b), {v: Math.round(r.importe * 100) / 100, t: 'n', s: S_.cell[b].eur, w: F.eur(r.importe)}]; })]});
+  });
   document.querySelectorAll('tbody').forEach(tb => {
     if (!tb._rows || !tb._rows.length || hiddenBlock(tb)) return;
     if (document.body.classList.contains('focus-past') && tb.closest('#cambios-block,#pipe-block,#obj-block')) return;
     const table = tb.closest('table'), ths = table.tHead ? [...table.tHead.rows[table.tHead.rows.length - 1].cells] : [], keep = ths.map(th => !th.hidden), head = ths.filter(th => !th.hidden);
     let rows = sortRows(tb.id, tb._rows);
     if (tb.id === 't-opp' && !SORT['t-opp']) rows = rows.slice().sort((x, y) => (y.cells[6][2] || 0) - (x.cells[6][2] || 0));
-    const name = title(tb);
+    const name = (tb.closest('#cambios-block') ? T('Semana') + ' - ' : '') + title(tb);   // last 7 days only
     sheets.push({name: sheetName(name), head: 2, heights: {0: 26, 2: 30},
       rows: [[{v: name, t: 'title', s: S_.sheetTitle}], [{v: ctx, t: 'title', s: S_.note}],
         head.map(th => ({v: (th.querySelector('.fo') && FOCUS != null && th.querySelector('.fo').textContent ? th.querySelector('.fo') : th.querySelector('.nf') || th).textContent.trim(), t: 's', s: S_.header})),

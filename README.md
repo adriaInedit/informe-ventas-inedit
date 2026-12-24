@@ -16,6 +16,10 @@ La GitHub Action `Actualizar informe desde Salesforce` se ejecuta cada hora (y a
 
 Usa las líneas de producto de cada oportunidad (`OpportunityLineItem`). Se puede elegir un producto de la lista o escribir una o varias palabras (por ejemplo `DTF`) para sumar todos los productos que las contienen. La parte de una venta que no tiene líneas de producto aparece como «Sin producto». Si el usuario de la integración no puede leer los productos, el informe se publica igual, sin este filtro.
 
+## Exportar a Excel
+
+El botón descarga todas las tablas del informe con los filtros aplicados y, además, la lista completa de ventas cerradas, una fila por venta: la del año fiscal elegido o, con «Todos los años», una hoja por cada año fiscal. Las hojas que empiezan por «Semana» recogen solo los últimos 7 días.
+
 ## Usuarios
 
 Los usuarios y sus contraseñas están en el secret `USUARIOS` (Settings → Secrets and variables → Actions), en este formato:
